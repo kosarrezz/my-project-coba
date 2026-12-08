@@ -10,6 +10,15 @@ export const addNewsLike = async (newsId) => {
   return response.data;
 };
 
+export const deleteNewsLike = async (likeId) => {
+  const response = await apiClient.delete("/News/DeleteLikeNews", {
+    data: {
+      deleteEntityId: likeId,
+    },
+  });
+  return response.data;
+};
+
 export const addNewsDislike = async (newsId) => {
   const response = await apiClient.post(`/News/NewsDissLike/${newsId}`);
   return response.data;

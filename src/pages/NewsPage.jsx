@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowDown01Icon,
   FilterHorizontalIcon,
@@ -8,7 +7,7 @@ import {
   ListViewIcon,
   Search01Icon,
   Sorting05Icon,
-} from "@hugeicons/core-free-icons";
+} from "hugeicons-react";
 import NewsHeroBanner from "../components/news-page/NewsHeroBanner";
 import NewsGridCard from "../components/news-page/NewsGridCard";
 import NewsListCard from "../components/news-page/NewsListCard";
@@ -147,8 +146,6 @@ const NewsPage = () => {
               categories={categories}
               isLoading={isLoadingCategories}
               selectedCategories={selectedCategories}
-              searchValue={searchQuery}
-              onSearchChange={setSearchQuery}
               onSelectCategory={(cat) => {
                 setSelectedCategories((prev) =>
                   prev.includes(cat) ? prev.filter((i) => i !== cat) : [...prev, cat]
@@ -167,19 +164,19 @@ const NewsPage = () => {
                     onClick={() => setIsGridView(true)}
                     className={`rounded-xl p-2 ${isGridView ? "bg-white text-gray-800 shadow-sm dark:bg-[#212121] dark:text-white" : "text-gray-400"}`}
                   >
-                    <HugeiconsIcon icon={GridViewIcon} size={20} strokeWidth={2} />
+                    <GridViewIcon size={20} strokeWidth={2} />
                   </button>
                   <button
                     type="button"
                     onClick={() => setIsGridView(false)}
                     className={`rounded-xl p-2 ${!isGridView ? "bg-white text-gray-800 shadow-sm dark:bg-[#212121] dark:text-white" : "text-gray-400"}`}
                   >
-                    <HugeiconsIcon icon={ListViewIcon} size={20} strokeWidth={2} />
+                    <ListViewIcon size={20} strokeWidth={2} />
                   </button>
                 </div>
 
                 <div className="relative flex-1">
-                  <HugeiconsIcon icon={Search01Icon} size={16} strokeWidth={2} className="absolute start-4 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <Search01Icon size={16} strokeWidth={2} className="absolute start-4 top-1/2 -translate-y-1/2 text-gray-400" />
                   <input
                     type="text"
                     value={searchQuery}
@@ -195,9 +192,9 @@ const NewsPage = () => {
                     onClick={() => setIsSortOpen((prev) => !prev)}
                     className="flex items-center gap-2 rounded-2xl bg-gray-100 px-4 py-2.5 text-xs font-bold text-gray-700 hover:text-[#0CBDE2] dark:bg-neutral-800 dark:text-neutral-200"
                   >
-                    <HugeiconsIcon icon={Sorting05Icon} size={16} strokeWidth={2} />
+                    <Sorting05Icon size={16} strokeWidth={2} />
                     <span>{t.sortLabels[selectedSort.labelKey]}</span>
-                    <HugeiconsIcon icon={ArrowDown01Icon} size={14} strokeWidth={2} className={`transition-transform ${isSortOpen ? "rotate-180" : ""}`} />
+                    <ArrowDown01Icon size={14} strokeWidth={2} className={`transition-transform ${isSortOpen ? "rotate-180" : ""}`} />
                   </button>
 
                   {isSortOpen && (
@@ -225,7 +222,7 @@ const NewsPage = () => {
                   onClick={() => setIsMobileFilterOpen(true)}
                   className="flex shrink-0 items-center gap-2 rounded-2xl bg-[#0CBDE2] px-4 py-2.5 text-xs font-bold text-white lg:hidden"
                 >
-                  <HugeiconsIcon icon={FilterHorizontalIcon} size={16} strokeWidth={2} />
+                  <FilterHorizontalIcon size={16} strokeWidth={2} />
                   <span>{t.filterSortBtn}</span>
                 </button>
               </div>

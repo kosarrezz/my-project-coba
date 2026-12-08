@@ -25,3 +25,11 @@ export const createNewsComment = async (commentData) => {
   const response = await apiClient.post("/News/CreateNewsComment", commentData);
   return response.data;
 };
+
+export const createNewsReplyComment = async (replyData) => {
+  const response = await apiClient.post(
+    "/News/CreateNewsReplyComment",
+    replyData
+  );
+  return response.data;
+};

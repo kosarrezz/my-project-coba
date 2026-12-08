@@ -62,8 +62,6 @@ export const deleteCourseReserve = async (reserveId) => {
   });
 };
 
-
-
 export const deleteFavoriteNews = async (favoriteId) => {
   return apiClient.delete("/News/DeleteFavoriteNews", {
     data: {
@@ -71,8 +69,6 @@ export const deleteFavoriteNews = async (favoriteId) => {
     },
   });
 };
-
-
 
 export const getMyFavoriteCourses = async (params = {}) => {
   const defaultParams = {
@@ -93,11 +89,9 @@ export const deleteCourseFavorite = async (favoriteId) => {
 
   return apiClient.delete("/Course/DeleteCourseFavorite", {
     data: formData,
-    params: { id: favoriteId }
+    params: { id: favoriteId },
   });
 };
-
-
 
 export const getMyCoursesComments = async () => {
   return apiClient.get("/SharePanel/GetMyCoursesComments");
@@ -106,4 +100,3 @@ export const getMyCoursesComments = async () => {
 export const getMyNewsComments = async () => {
   return apiClient.get("/SharePanel/GetMyNewsComments");
 };
-

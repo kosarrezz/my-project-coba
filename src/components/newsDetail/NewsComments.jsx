@@ -1,74 +1,111 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Formik, Form, Field, ErrorMessage } from "formik";
 import * as Yup from "yup";
 import toast from "react-hot-toast";
 import {
-  Comment01Icon,
+  Message01Icon,
   ThumbsUpIcon,
-  MessageAdd01Icon,
   UserIcon,
-  ArrowDown01Icon,
+  Cancel01Icon,
 } from "hugeicons-react";
 
+import { useLanguage } from "../../context/LanguageContext";
+import { NewsCommentsTranslation } from "../../constants/NewsTranslation/NewsDetail/NewsCommentsTranslation";
 import {
   getNewsComments,
   getRepliesComments,
   postCommentLike,
   createNewsComment,
+  createNewsReplyComment,
 } from "../../api/services/getNews/NewsDetail/NewsCommentsService";
 
-const validationSchema = Yup.object().shape({
-  title: Yup.string().required("عنوان دیدگاه الزامی است"),
-  describe: Yup.string().required("متن دیدگاه الزامی است"),
-});
+const UserAvatar = ({ src, alt, size = "w-12 h-12" }) => {
+  const [error, setError] = useState(false);
+  const cleanSrc = typeof src === "string" ? src.trim() : "";
+
+  if (!cleanSrc || error) {
+    return (
+      <div
+        className={`flex ${size} shrink-0 items-center justify-center rounded-full border border-gray-200 bg-gray-100 text-gray-400 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-500`}
+      >
+        <UserIcon size={size.includes("8") ? 16 : 22} />
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={cleanSrc}
+      alt={alt}
+      onError={() => setError(true)}
+      className={`${size} shrink-0 rounded-full border border-gray-200 object-cover dark:border-neutral-700`}
+    />
+  );
+};
 
 const getUserIdFromToken = () => {
   try {
     const token =
       localStorage.getItem("token") || sessionStorage.getItem("token");
+
     if (!token) return null;
+
     const payload = JSON.parse(atob(token.split(".")[1]));
-    return payload?.accounts?.[0]?.id || null;
+
+    return (
+      payload?.accounts?.[0]?.id ||
+      payload?.[
+        "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"
+      ] ||
+      payload?.userId ||
+      payload?.id ||
+      null
+    );
   } catch {
     return null;
   }
 };
 
 const NewsComments = ({ newsId }) => {
+  const { language = "fa" } = useLanguage();
+  const t = NewsCommentsTranslation[language] || NewsCommentsTranslation.fa;
+  const isRtl = language === "fa" || language === "ar";
+
   const [comments, setComments] = useState([]);
-  const [replies, setReplies] = useState({});
   const [loading, setLoading] = useState(true);
-  const [visibleCount, setVisibleCount] = useState(3);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [likingCommentId, setLikingCommentId] = useState(null);
+
+  const [replyId, setReplyId] = useState(null);
+  const [replies, setReplies] = useState([]);
+  const [replyLoading, setReplyLoading] = useState(false);
+  const [replyForm, setReplyForm] = useState({
+    title: "",
+    describe: "",
+  });
+
+  const commentValidationSchema = useMemo(
+    () =>
+      Yup.object().shape({
+        title: Yup.string().required(t.titleRequired),
+        describe: Yup.string().required(t.describeRequired),
+      }),
+    [t]
+  );
 
   const fetchComments = async () => {
     if (!newsId) return;
+
     try {
       setLoading(true);
-      const data = await getNewsComments(newsId);
-      const list = Array.isArray(data) ? data : [];
-      setComments(list);
-
-      list.forEach((item) => {
-        if (item.id) {
-          fetchReplies(item.id);
-        }
-      });
+      const response = await getNewsComments(newsId);
+      setComments(Array.isArray(response) ? response : []);
     } catch {
-      toast.error("دریافت دیدگاه‌ها ناموفق بود");
+      setComments([]);
+      toast.error(t.fetchError);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const fetchReplies = async (commentId) => {
-    try {
-      const data = await getRepliesComments(commentId);
-      if (Array.isArray(data) && data.length > 0) {
-        setReplies((prev) => ({ ...prev, [commentId]: data }));
-      }
-    } catch {
-      // ignore
     }
   };
 
@@ -76,217 +113,225 @@ const NewsComments = ({ newsId }) => {
     fetchComments();
   }, [newsId]);
 
-  const handleLike = async (commentId) => {
+  const toggleReplyBox = async (commentId) => {
+    if (replyId === commentId) {
+      setReplyId(null);
+      setReplies([]);
+      setReplyForm({
+        title: "",
+        describe: "",
+      });
+      return;
+    }
+
+    setReplyId(commentId);
+    setReplies([]);
+    setReplyForm({
+      title: "",
+      describe: "",
+    });
+
     try {
-      await postCommentLike(commentId);
-      toast.success("نظر شما ثبت شد");
-      setComments((prev) =>
-        prev.map((c) =>
-          c.id === commentId
-            ? {
-                ...c,
-                currentUserIsLike: !c.currentUserIsLike,
-                likeCount: c.currentUserIsLike ? c.likeCount - 1 : c.likeCount + 1,
-              }
-            : c
-        )
-      );
-    } catch (error) {
-      toast.error(error?.response?.data?.message || "خطا در ثبت لایک");
+      setReplyLoading(true);
+      const response = await getRepliesComments(commentId);
+      setReplies(Array.isArray(response) ? response : []);
+    } catch {
+      setReplies([]);
+      toast.error(t.fetchError);
+    } finally {
+      setReplyLoading(false);
     }
   };
 
-  const handleSubmitComment = async (values, { resetForm, setSubmitting }) => {
+  const handleLike = async (commentId) => {
+    if (likingCommentId === commentId) return;
+
+    setLikingCommentId(commentId);
+
+    try {
+      await postCommentLike(commentId);
+
+      setComments((currentComments) =>
+        currentComments.map((comment) => {
+          if (comment.id !== commentId) return comment;
+
+          const isLiked = Boolean(comment.currentUserIsLike);
+
+          return {
+            ...comment,
+            currentUserIsLike: !isLiked,
+            likeCount: Math.max(
+              0,
+              (Number(comment.likeCount) || 0) + (isLiked ? -1 : 1)
+            ),
+          };
+        })
+      );
+
+      toast.success(t.likeSuccess);
+    } catch (error) {
+      toast.error(error?.response?.data?.message || t.likeError);
+    } finally {
+      setLikingCommentId(null);
+    }
+  };
+
+  const handleCommentSubmit = async (values, { resetForm, setSubmitting }) => {
     const userId = getUserIdFromToken();
 
     if (!userId) {
-      toast.error("ابتدا وارد حساب کاربری خود شوید");
+      toast.error(t.loginRequired);
       setSubmitting(false);
       return;
     }
 
-    const payload = {
-      newsId,
-      userIpAddress: "127.0.0.1",
-      title: values.title,
-      describe: values.describe,
-      userId,
-    };
-
     try {
-      await createNewsComment(payload);
-      toast.success("دیدگاه شما با موفقیت ثبت شد");
+      setSubmitting(true);
+
+      await createNewsComment({
+        newsId,
+        userIpAddress: "127.0.0.1",
+        title: values.title.trim(),
+        describe: values.describe.trim(),
+        userId,
+      });
+
+      toast.success(t.commentSuccess);
       resetForm();
       setIsModalOpen(false);
-      fetchComments();
+      await fetchComments();
     } catch (error) {
-      toast.error(error?.response?.data?.message || "خطا در ثبت دیدگاه");
+      toast.error(error?.response?.data?.message || t.actionError);
     } finally {
       setSubmitting(false);
     }
   };
 
-  const renderAvatar = (user) => {
-    const pic = user?.currentPictureAddress;
-    const isValidPic = pic && pic !== "undefined" && !pic.includes("null");
+  const handleReplySubmit = async (event, parentId) => {
+    event.preventDefault();
 
-    if (isValidPic) {
-      return (
-        <img
-          src={pic}
-          alt={user?.fName || "avatar"}
-          className="h-11 w-11 rounded-full object-cover"
-          onError={(e) => {
-            e.target.style.display = "none";
-          }}
-        />
-      );
+    if (!replyForm.describe.trim()) {
+      toast.error(t.describeRequired);
+      return;
     }
 
+    const userId = getUserIdFromToken();
+
+    if (!userId) {
+      toast.error(t.loginRequired);
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+
+      await createNewsReplyComment({
+        newsId,
+        userIpAddress: "127.0.0.1",
+        title: replyForm.title.trim(),
+        describe: replyForm.describe.trim(),
+        userId,
+        parentId,
+      });
+
+      setReplyForm({
+        title: "",
+        describe: "",
+      });
+
+      toast.success(t.replySuccess);
+
+      const response = await getRepliesComments(parentId);
+      setReplies(Array.isArray(response) ? response : []);
+    } catch (error) {
+      toast.error(error?.response?.data?.message || t.actionError);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const getUserName = (item) => {
+    const firstName = item?.user?.fName?.trim();
+    const lastName = item?.user?.lName?.trim();
+    const userFullName = [firstName, lastName].filter(Boolean).join(" ");
+
+    if (userFullName) {
+      return userFullName;
+    }
+
+    if (item?.userFullName && item.userFullName !== "null null") {
+      return item.userFullName;
+    }
+
+    if (item?.author && item.author !== "null null") {
+      return item.author;
+    }
+
+    return t.anonymousUser;
+  };
+
+  const getUserImage = (item) => {
     return (
-      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-neutral-100 text-neutral-400 dark:bg-neutral-800 dark:text-neutral-500">
-        <UserIcon size={22} />
-      </div>
+      item?.user?.currentPictureAddress ||
+      item?.userPicture ||
+      item?.pictureAddress ||
+      null
     );
   };
 
   return (
-    <div className="mt-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Comment01Icon size={22} className="text-[#0CBDE2]" />
-          <h3 className="text-lg font-bold text-neutral-800 dark:text-white">نظرات</h3>
-        </div>
+    <section
+      dir={isRtl ? "rtl" : "ltr"}
+      className="my-8 rounded-3xl border border-gray-100 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-neutral-900 sm:p-8"
+    >
+      <div className="mb-8 flex items-center justify-between border-b border-gray-100 pb-6 dark:border-neutral-800">
+        <h2 className="text-xl font-black text-gray-900 dark:text-white">
+          {t.sectionTitle}
+        </h2>
 
         <button
           type="button"
           onClick={() => setIsModalOpen(true)}
-          className="flex items-center gap-2 rounded-xl bg-[#0CBDE2] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#0aa6c7]"
+          className="flex items-center gap-2 rounded-2xl bg-[#0CBDE2] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#0aa6c7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0CBDE2] sm:text-sm"
         >
-          <MessageAdd01Icon size={18} />
-          ارسال دیدگاه جدید
+          <span>{t.newCommentBtn}</span>
+          <Message01Icon size={18} />
         </button>
       </div>
 
-      {loading ? (
-        <div className="flex justify-center py-8">
-          <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#0CBDE2] border-t-transparent" />
-        </div>
-      ) : comments.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-neutral-200 py-10 text-center text-sm text-neutral-400 dark:border-neutral-800">
-          هنوز دیدگاهی برای این خبر ثبت نشده است
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {comments.slice(0, visibleCount).map((item) => {
-            const commentReplies = replies[item.id] || [];
-            const displayName =
-              item.userFullName && item.userFullName !== "null null"
-                ? item.userFullName
-                : item.user?.userName || "کاربر سایت";
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-xl dark:bg-neutral-900">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="font-bold text-gray-900 dark:text-white">
+                {t.formTitle}
+              </h3>
 
-            return (
-              <div
-                key={item.id}
-                className="rounded-2xl border border-neutral-100 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-[#1f1f1f]"
-              >
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    {renderAvatar(item.user)}
-                    <div>
-                      <h4 className="text-sm font-semibold text-neutral-800 dark:text-neutral-100">
-                        {displayName}
-                      </h4>
-                      {item.user?.userName && (
-                        <span className="text-xs text-neutral-400">
-                          @{item.user.userName.split("@")[0]}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleLike(item.id)}
-                    className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs transition ${
-                      item.currentUserIsLike
-                        ? "bg-[#0CBDE2]/10 text-[#0CBDE2]"
-                        : "text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                    }`}
-                  >
-                    <ThumbsUpIcon size={16} />
-                    <span>{item.likeCount || 0}</span>
-                  </button>
-                </div>
-
-                <p className="mt-3 text-sm leading-7 text-neutral-600 dark:text-neutral-300">
-                  {item.describe}
-                </p>
-
-                {commentReplies.length > 0 && (
-                  <div className="mt-4 space-y-3 border-r-2 border-[#0CBDE2] pr-4">
-                    {commentReplies.map((reply) => (
-                      <div
-                        key={reply.id}
-                        className="rounded-xl bg-neutral-50 p-3.5 dark:bg-neutral-800/40"
-                      >
-                        <div className="flex items-center gap-2.5">
-                          {renderAvatar(reply.user)}
-                          <div>
-                            <h5 className="text-xs font-semibold text-neutral-800 dark:text-neutral-100">
-                              {reply.userFullName || "پاسخ‌دهنده"}
-                            </h5>
-                            <span className="text-[11px] text-neutral-400">
-                              @{reply.user?.userName?.split("@")[0] || "admin"}
-                            </span>
-                          </div>
-                        </div>
-                        <p className="mt-2 text-xs leading-6 text-neutral-600 dark:text-neutral-300">
-                          {reply.describe}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-
-          {visibleCount < comments.length && (
-            <div className="flex justify-center pt-2">
               <button
                 type="button"
-                onClick={() => setVisibleCount((prev) => prev + 3)}
-                className="flex items-center gap-2 rounded-xl border border-[#0CBDE2] px-5 py-2 text-xs font-medium text-[#0CBDE2] transition hover:bg-[#0CBDE2] hover:text-white"
+                onClick={() => setIsModalOpen(false)}
+                className="text-gray-400 hover:text-gray-600 focus-visible:outline-none"
+                aria-label={t.cancel}
               >
-                <ArrowDown01Icon size={16} />
-                مشاهده بیشتر
+                <Cancel01Icon size={20} />
               </button>
             </div>
-          )}
-        </div>
-      )}
-
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-[#1f1f1f]">
-            <h3 className="mb-4 text-base font-bold text-neutral-800 dark:text-white">
-              ارسال دیدگاه جدید
-            </h3>
 
             <Formik
-              initialValues={{ title: "", describe: "" }}
-              validationSchema={validationSchema}
-              onSubmit={handleSubmitComment}
+              initialValues={{
+                title: "",
+                describe: "",
+              }}
+              validationSchema={commentValidationSchema}
+              onSubmit={handleCommentSubmit}
             >
               {({ isSubmitting }) => (
-                <Form className="space-y-4">
+                <Form className="space-y-3">
                   <div>
-                    <label className="mb-1 block text-xs text-neutral-500">عنوان</label>
                     <Field
                       name="title"
-                      placeholder="عنوان دیدگاه را بنویسید..."
-                      className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm outline-none transition focus:border-[#0CBDE2] dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+                      placeholder={t.titlePlaceholder}
+                      className="w-full rounded-2xl border border-gray-200 p-3 text-sm dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
                     />
                     <ErrorMessage
                       name="title"
@@ -296,13 +341,12 @@ const NewsComments = ({ newsId }) => {
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs text-neutral-500">متن دیدگاه</label>
                     <Field
                       as="textarea"
                       rows={4}
                       name="describe"
-                      placeholder="متن دیدگاه خود را بنویسید..."
-                      className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm outline-none transition focus:border-[#0CBDE2] dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+                      placeholder={t.describePlaceholder}
+                      className="w-full resize-none rounded-2xl border border-gray-200 p-3 text-sm dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
                     />
                     <ErrorMessage
                       name="describe"
@@ -311,20 +355,21 @@ const NewsComments = ({ newsId }) => {
                     />
                   </div>
 
-                  <div className="flex items-center justify-end gap-2 pt-2">
+                  <div className="flex justify-end gap-2 pt-2">
                     <button
                       type="button"
                       onClick={() => setIsModalOpen(false)}
-                      className="rounded-xl px-4 py-2 text-xs text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                      className="rounded-xl px-4 py-2 text-sm text-gray-600 dark:text-neutral-300"
                     >
-                      انصراف
+                      {t.cancel}
                     </button>
+
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="rounded-xl bg-[#0CBDE2] px-4 py-2 text-xs font-medium text-white transition hover:bg-[#0aa6c7] disabled:opacity-50"
+                      className="rounded-xl bg-[#0CBDE2] px-5 py-2 text-sm font-bold text-white disabled:opacity-50"
                     >
-                      {isSubmitting ? "در حال ارسال..." : "ثبت دیدگاه"}
+                      {isSubmitting ? t.submitting : t.submitBtn}
                     </button>
                   </div>
                 </Form>
@@ -333,7 +378,164 @@ const NewsComments = ({ newsId }) => {
           </div>
         </div>
       )}
-    </div>
+
+      {loading ? (
+        <div className="py-8 text-center text-xs text-gray-400">...</div>
+      ) : comments.length > 0 ? (
+        <div className="space-y-6">
+          {comments.map((item) => {
+            const author = getUserName(item);
+
+            return (
+              <article
+                key={item.id}
+                className="rounded-3xl border border-gray-100 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-neutral-900"
+              >
+                <div className="mb-4 flex items-center gap-3">
+                  <UserAvatar src={getUserImage(item)} alt={author} />
+
+                  <div>
+                    <h4 className="text-sm font-bold text-gray-900 dark:text-white">
+                      {author}
+                    </h4>
+
+                    <span className="text-xs text-gray-400">
+                      {item.inserDate?.slice(0, 10)}
+                    </span>
+                  </div>
+                </div>
+
+                {item.title && (
+                  <h5 className="mb-2 text-sm font-bold text-gray-800 dark:text-neutral-200">
+                    {item.title}
+                  </h5>
+                )}
+
+                <p className="mb-4 text-sm leading-relaxed text-gray-600 dark:text-neutral-300">
+                  {item.describe}
+                </p>
+
+                <div className="flex items-center justify-between border-t border-gray-100 pt-3 dark:border-neutral-800">
+                  <button
+                    type="button"
+                    onClick={() => toggleReplyBox(item.id)}
+                    className="text-xs font-bold text-[#0CBDE2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0CBDE2]"
+                  >
+                    {t.reply}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleLike(item.id)}
+                    disabled={likingCommentId === item.id}
+                    className={`flex items-center gap-1 text-xs transition-colors disabled:cursor-wait disabled:opacity-60 ${
+                      item.currentUserIsLike
+                        ? "text-[#0CBDE2]"
+                        : "text-gray-500"
+                    }`}
+                  >
+                    <ThumbsUpIcon size={16} />
+                    <span>{item.likeCount}</span>
+                  </button>
+                </div>
+
+                {replyId === item.id && (
+                  <div className="mt-4 rounded-2xl border-r-4 border-r-[#0CBDE2] bg-gray-50/70 p-4 dark:bg-neutral-800/40 sm:mr-6">
+                    {replyLoading ? (
+                      <p className="text-center text-xs text-gray-400">...</p>
+                    ) : (
+                      <div className="space-y-3">
+                        {replies.map((reply) => {
+                          const replyAuthor = getUserName(reply);
+
+                          return (
+                            <div
+                              key={reply.id}
+                              className="border-b border-gray-200/60 pb-3 text-xs last:border-0 dark:border-neutral-700/60"
+                            >
+                              <div className="mb-2 flex items-center gap-2">
+                                <UserAvatar
+                                  src={getUserImage(reply)}
+                                  alt={replyAuthor}
+                                  size="w-8 h-8"
+                                />
+
+                                <div>
+                                  <span className="font-bold text-gray-900 dark:text-white">
+                                    {replyAuthor}
+                                  </span>
+
+                                  <div className="text-gray-400">
+                                    {reply.inserDate?.slice(0, 10)}
+                                  </div>
+                                </div>
+                              </div>
+
+                              {reply.title && (
+                                <p className="mb-1 font-bold">{reply.title}</p>
+                              )}
+
+                              <p className="leading-relaxed text-gray-600 dark:text-neutral-300">
+                                {reply.describe}
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    <form
+                      onSubmit={(event) => handleReplySubmit(event, item.id)}
+                      className="mt-4 space-y-3 border-t border-gray-200 pt-3 dark:border-neutral-700"
+                    >
+                      <input
+                        type="text"
+                        value={replyForm.title}
+                        onChange={(event) =>
+                          setReplyForm({
+                            ...replyForm,
+                            title: event.target.value,
+                          })
+                        }
+                        placeholder={t.titlePlaceholder}
+                        className="w-full rounded-xl border border-gray-200 bg-white p-2.5 text-xs dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+                      />
+
+                      <textarea
+                        rows="2"
+                        value={replyForm.describe}
+                        onChange={(event) =>
+                          setReplyForm({
+                            ...replyForm,
+                            describe: event.target.value,
+                          })
+                        }
+                        placeholder={t.describePlaceholder}
+                        className="w-full resize-none rounded-xl border border-gray-200 bg-white p-2.5 text-xs dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+                      />
+
+                      <div className="flex justify-end">
+                        <button
+                          type="submit"
+                          disabled={submitting}
+                          className="rounded-xl bg-[#0CBDE2] px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
+                        >
+                          {submitting ? t.submitting : t.sendReply}
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="py-8 text-center text-xs text-gray-400">
+          {t.noComments}
+        </div>
+      )}
+    </section>
   );
 };
 

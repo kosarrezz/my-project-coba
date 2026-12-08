@@ -19,6 +19,7 @@ import { getProfileInfo } from "../../../api/services/panel/panel";
 
 import logoIcon from "../../../assets/icons/Untitled-1 4.svg";
 import logoText from "../../../assets/icons/Untitled-1 3.svg";
+import { NavbarTranslations } from "../../../constants/NavbarTranslation";
 
 function IranFlag() {
   return (
@@ -48,7 +49,7 @@ function SaudiFlag() {
   return (
     <svg className="h-3.5 w-5 shrink-0 rounded-sm shadow-sm" viewBox="0 0 640 480" aria-label="پرچم عربستان" role="img">
       <path fill="#0a6934" d="M0 0h640v480H0z" />
-      <path fill="#fff" d="d180 230h280v20H180z" />
+      <path fill="#fff" d="M180 230h280v20H180z" />
       <circle cx="320" cy="190" r="22" fill="#fff" />
     </svg>
   );
@@ -60,70 +61,9 @@ const LANGUAGES_LIST = [
   { code: "ar", label: "العربية", country: "المملكة العربية السعودية", flag: SaudiFlag },
 ];
 
-const TRANSLATIONS = {
-  fa: {
-    links: [
-      { id: 1, title: "خانه", to: "/" },
-      { id: 2, title: "دوره ها", to: "/courses" },
-      { id: 3, title: "اساتید", to: "/teachers" },
-      { id: 4, title: "اخبار و مقالات", to: "/news" },
-      { id: 5, title: "ارتباط با ما", to: "/contact" },
-    ],
-    login: "ورود یا ثبت نام",
-    loginShort: "ورود",
-    selectLang: "انتخاب زبان",
-    changeTheme: "تغییر تم",
-    menu: "منو",
-    home: "خانه",
-    logo: "لوگو آکادمی بحر",
-    logoText: "آکادمی کدنویسی بحر",
-    dashboard: "داشبورد من",
-    profileSettings: "تنظیمات پروفایل",
-    logout: "خروج از حساب",
-    loggedInAs: "ورودی با حساب:",
-  },
-  en: {
-    links: [
-      { id: 1, title: "Home", to: "/" },
-      { id: 2, title: "Courses", to: "/courses" },
-      { id: 3, title: "Teachers", to: "/teachers" },
-      { id: 4, title: "Articles", to: "/news" },
-      { id: 5, title: "Contact Us", to: "/contact" },
-    ],
-    login: "Login / Register",
-    loginShort: "Login",
-    selectLang: "Select Language",
-    changeTheme: "Change theme",
-    menu: "Menu",
-    home: "Home",
-    logo: "Bahr Academy logo",
-    logoText: "Bahr Coding Academy",
-    dashboard: "My Dashboard",
-    profileSettings: "Profile Settings",
-    logout: "Logout",
-    loggedInAs: "Logged in as:",
-  },
-  ar: {
-    links: [
-      { id: 1, title: "الرئيسية", to: "/" },
-      { id: 2, title: "الدورات", to: "/courses" },
-      { id: 3, title: "الأساتذة", to: "/teachers" },
-      { id: 4, title: "المقالات", to: "/news" },
-      { id: 5, title: "اتصل بنا", to: "/contact" },
-    ],
-    login: "تسجيل الدخول",
-    loginShort: "دخول",
-    selectLang: "اختر اللغة",
-    changeTheme: "تغيير المظهر",
-    menu: "القائمة",
-    home: "الرئيسية",
-    logo: "شعار أكاديمية بحر",
-    logoText: "أكاديمية بحر للبرمجة",
-    dashboard: "لوحة التحكم",
-    profileSettings: "إعدادات الملف الشخصي",
-    logout: "تسجيل الخروج",
-    loggedInAs: "مسجل الدخول باسم:",
-  },
+const getStoredToken = () => {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem("token") || sessionStorage.getItem("token");
 };
 
 const Navbar = () => {
@@ -135,21 +75,29 @@ const Navbar = () => {
   const [isLangOpen, setIsLangOpen] = useState(false);
   const [isMobileLangOpen, setIsMobileLangOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [userEmail, setUserEmail] = useState("");
-  const [profile, setProfile] = useState(null);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+  const [isLoggedIn, setIsLoggedIn] = useState(() => Boolean(getStoredToken()));
+  const [userEmail, setUserEmail] = useState(() => {
+    return typeof window !== "undefined" ? localStorage.getItem("userEmail") || "" : "";
+  });
+  const [profile, setProfile] = useState(() => {
+    if (typeof window === "undefined") return null;
+    const cachedPic = localStorage.getItem("userAvatar");
+    return cachedPic ? { currentPictureAddress: cachedPic } : null;
+  });
 
   const langDropdownRef = useRef(null);
   const mobileLangDropdownRef = useRef(null);
   const userDropdownRef = useRef(null);
 
-  const t = TRANSLATIONS[language] || TRANSLATIONS.fa;
+  const t = NavbarTranslations[language] || NavbarTranslations.fa;
   const currentLang = LANGUAGES_LIST.find((item) => item.code === language) || LANGUAGES_LIST[0];
   const CurrentFlag = currentLang.flag;
 
   const checkAuthAndFetchProfile = async () => {
-    const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+    const token = getStoredToken();
     const storedEmail = localStorage.getItem("userEmail") || "";
+
     if (storedEmail) {
       setUserEmail(storedEmail);
     }
@@ -160,18 +108,23 @@ const Navbar = () => {
       return;
     }
 
+    setIsLoggedIn(true);
+
     try {
       const response = await getProfileInfo();
       const profileData = response?.data?.data ?? response?.data ?? response ?? {};
 
-      setIsLoggedIn(true);
       setProfile(profileData);
-      if (profileData.email && !storedEmail) {
+
+      if (profileData.currentPictureAddress) {
+        localStorage.setItem("userAvatar", profileData.currentPictureAddress);
+      }
+      if (profileData.email) {
         setUserEmail(profileData.email);
+        localStorage.setItem("userEmail", profileData.email);
       }
     } catch {
-      setIsLoggedIn(true);
-      setProfile({});
+      return;
     }
   };
 
@@ -184,6 +137,9 @@ const Navbar = () => {
           ...prev,
           currentPictureAddress: e.detail.currentPictureAddress,
         }));
+        if (e.detail.currentPictureAddress) {
+          localStorage.setItem("userAvatar", e.detail.currentPictureAddress);
+        }
         return;
       }
       checkAuthAndFetchProfile();
@@ -221,8 +177,10 @@ const Navbar = () => {
     localStorage.removeItem("token");
     sessionStorage.removeItem("token");
     localStorage.removeItem("userEmail");
+    localStorage.removeItem("userAvatar");
     setIsLoggedIn(false);
     setProfile(null);
+    setUserEmail("");
     window.dispatchEvent(new Event("auth-changed"));
     navigate("/");
   };
@@ -359,7 +317,7 @@ const Navbar = () => {
                   <div className="mb-1 border-b border-gray-100 px-4 py-2.5 dark:border-[#333333]">
                     <p className="text-[11px] text-gray-400">{t.loggedInAs}</p>
                     <p className="mt-1 truncate text-left text-xs font-semibold text-gray-800 dark:text-gray-200" dir="ltr">
-                      {userEmail || profile?.email || "حساب کاربری"}
+                      {userEmail || "حساب کاربری"}
                     </p>
                   </div>
 

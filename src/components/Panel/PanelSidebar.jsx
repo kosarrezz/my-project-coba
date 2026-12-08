@@ -13,60 +13,19 @@ import {
   X,
 } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
+import { PanelSideTranslation } from "../../constants/PanelTranslation/PanelSideTranslation";
+
 import logoIcon from "../../assets/icons/Untitled-1 4.svg";
 import logoText from "../../assets/icons/Untitled-1 3.svg";
 
-const SIDEBAR_TRANSLATIONS = {
-  fa: {
-    dashboard: "داشبورد",
-    myCourses: "دوره‌های من",
-    myReserves: "رزرو من",
-    favCourses: "علاقه‌مندی دوره",
-    favArticles: "علاقه‌مندی مقالات",
-    myActivities: "فعالیت‌های من",
-    profile: "پروفایل",
-    logout: "خروج از حساب",
-    modalTitle: "خروج از حساب کاربری",
-    modalDesc: "آیا مطمئن هستید که می‌خواهید از حساب کاربری خود خارج شوید؟",
-    modalConfirm: "بله، خارج شو",
-    modalCancel: "انصراف",
-  },
-  en: {
-    dashboard: "Dashboard",
-    myCourses: "My Courses",
-    myReserves: "My Reserves",
-    favCourses: "Favorite Courses",
-    favArticles: "Favorite Articles",
-    myActivities: "My Activities",
-    profile: "Profile",
-    logout: "Log Out",
-    modalTitle: "Log Out Account",
-    modalDesc: "Are you sure you want to log out of your account?",
-    modalConfirm: "Yes, Log Out",
-    modalCancel: "Cancel",
-  },
-  ar: {
-    dashboard: "لوحة التحكم",
-    myCourses: "دوراتي",
-    myReserves: "حجوزاتي",
-    favCourses: "الدورات المفضلة",
-    favArticles: "المقالات المفضلة",
-    myActivities: "نشاطاتي",
-    profile: "الملف الشخصي",
-    logout: "تسجيل الخروج",
-    modalTitle: "تسجيل الخروج من الحساب",
-    modalDesc: "هل أنت متأكد من رغبتك في تسجيل الخروج من حسابك؟",
-    modalConfirm: "نعم، تسجيل الخروج",
-    modalCancel: "إلغاء",
-  },
-};
 
-export default function PanelSidebar() {
+
+const PanelSidebar = () => {
   const navigate = useNavigate();
   const { language = "fa" } = useLanguage();
   const [showConfirmModal, setShowConfirmModal] = useState(false);
 
-  const t = SIDEBAR_TRANSLATIONS[language] || SIDEBAR_TRANSLATIONS.fa;
+  const t = PanelSideTranslation[language] || PanelSideTranslation.fa;
   const isRtl = language === "fa" || language === "ar";
 
   const menuItems = [
@@ -86,6 +45,7 @@ export default function PanelSidebar() {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     localStorage.removeItem("userEmail");
+    localStorage.removeItem("userAvatar");
     sessionStorage.clear();
     setShowConfirmModal(false);
     window.dispatchEvent(new Event("auth-changed"));
@@ -188,4 +148,6 @@ export default function PanelSidebar() {
       )}
     </>
   );
-}
+};
+
+export default PanelSidebar;

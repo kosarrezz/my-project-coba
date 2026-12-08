@@ -1,7 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Bell, ChevronDown, Globe, Moon, Sun, UserRound, Check, LogOut, Home, Settings } from "lucide-react";
+import {
+  Bell,
+  ChevronDown,
+  Globe,
+  Moon,
+  Sun,
+  UserRound,
+  Check,
+  LogOut,
+  Home,
+  Settings,
+} from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
+import { PanelHeaderTranslation } from "../../constants/PanelTranslation/PanelHeader";
+
+
 import { useTheme } from "../../context/ThemeContext";
 import { getProfileInfo } from "../../api/services/panel/panel";
 
@@ -45,69 +59,57 @@ const LANGUAGES_LIST = [
   { code: "ar", label: "العربية", country: "المملكة العربية السعودية", flag: SaudiFlag },
 ];
 
-const TRANSLATIONS = {
-  fa: {
-    welcome: "خوش آمدید",
-    selectLang: "انتخاب زبان",
-    changeTheme: "تغییر تم",
-    notifications: "اعلان‌ها",
-    homePage: "صفحه اصلی ",
-    profile: "پروفایل من",
-    logout: "خروج از حساب",
-    loggedInAs: "ورودی با حساب:",
-  },
-  en: {
-    welcome: "Welcome",
-    selectLang: "Select Language",
-    changeTheme: "Change Theme",
-    notifications: "Notifications",
-    homePage: "Home Page",
-    profile: "My Profile",
-    logout: "Logout",
-    loggedInAs: "Logged in as:",
-  },
-  ar: {
-    welcome: "مرحباً بك",
-    selectLang: "اختر اللغة",
-    changeTheme: "تغيير المظهر",
-    notifications: "الإشعارات",
-    homePage: "الرئيسية",
-    profile: "الملف الشخصي",
-    logout: "تسجيل الخروج",
-    loggedInAs: "مسجل الدخول باسم:",
-  },
-};
 
-export default function PanelHeader({ onMenuClick }) {
+
+const PanelHeader = ({ onMenuClick }) => {
   const { isDark, toggleDarkMode } = useTheme();
   const { language, setLanguage } = useLanguage();
 
   const [isLangOpen, setIsLangOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [profile, setProfile] = useState(null);
-  const [userEmail, setUserEmail] = useState("");
+  const [profile, setProfile] = useState(() => {
+    if (typeof window === "undefined") return null;
+    const cachedAvatar = localStorage.getItem("userAvatar");
+    return cachedAvatar ? { currentPictureAddress: cachedAvatar } : null;
+  });
+  const [userEmail, setUserEmail] = useState(() => {
+    if (typeof window === "undefined") return "";
+    return localStorage.getItem("userEmail") || localStorage.getItem("email") || "";
+  });
 
   const langRef = useRef(null);
   const userRef = useRef(null);
 
-  const t = TRANSLATIONS[language] || TRANSLATIONS.fa;
+  const t = PanelHeaderTranslation[language] || PanelHeaderTranslation.fa;
   const currentLang = LANGUAGES_LIST.find((item) => item.code === language) || LANGUAGES_LIST[0];
   const CurrentFlag = currentLang.flag;
 
   useEffect(() => {
     const fetchUserData = async () => {
       const storedEmail = localStorage.getItem("userEmail") || localStorage.getItem("email") || "";
-      if (storedEmail) setUserEmail(storedEmail);
+
+      if (storedEmail) {
+        setUserEmail(storedEmail);
+      }
 
       try {
         const response = await getProfileInfo({});
         const data = response?.data?.result || response?.result || response?.data || response;
+
         if (data) {
           setProfile(data);
-          if (data.email && !storedEmail) setUserEmail(data.email);
+
+          if (data.currentPictureAddress) {
+            localStorage.setItem("userAvatar", data.currentPictureAddress);
+          }
+
+          if (data.email) {
+            setUserEmail(data.email);
+            localStorage.setItem("userEmail", data.email);
+          }
         }
-      } catch (err) {
-        setProfile(null);
+      } catch {
+        setProfile((currentProfile) => currentProfile);
       }
     };
 
@@ -115,14 +117,20 @@ export default function PanelHeader({ onMenuClick }) {
 
     const handleAuth = () => fetchUserData();
     window.addEventListener("auth-changed", handleAuth);
+
     return () => window.removeEventListener("auth-changed", handleAuth);
   }, []);
 
   useEffect(() => {
-    function handleClickOutside(e) {
-      if (langRef.current && !langRef.current.contains(e.target)) setIsLangOpen(false);
-      if (userRef.current && !userRef.current.contains(e.target)) setDropdownOpen(false);
+    function handleClickOutside(event) {
+      if (langRef.current && !langRef.current.contains(event.target)) {
+        setIsLangOpen(false);
+      }
+      if (userRef.current && !userRef.current.contains(event.target)) {
+        setDropdownOpen(false);
+      }
     }
+
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
@@ -131,6 +139,7 @@ export default function PanelHeader({ onMenuClick }) {
     localStorage.removeItem("token");
     sessionStorage.removeItem("token");
     localStorage.removeItem("userEmail");
+    localStorage.removeItem("userAvatar");
     window.dispatchEvent(new Event("auth-changed"));
     window.location.href = "/";
   };
@@ -156,7 +165,7 @@ export default function PanelHeader({ onMenuClick }) {
           <button
             type="button"
             onClick={onMenuClick}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-50 dark:border-[#333333] dark:text-gray-200 dark:hover:bg-[#2c2c2c] lg:hidden cursor-pointer"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-50 dark:border-[#333333] dark:text-gray-200 dark:hover:bg-[#2c2c2c] lg:hidden"
             aria-label="باز کردن منو"
           >
             <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" stroke="currentColor" strokeWidth="2">
@@ -166,7 +175,7 @@ export default function PanelHeader({ onMenuClick }) {
         )}
         <div className="hidden sm:block">
           <p className="text-xs text-gray-400 dark:text-gray-500">{t.welcome}</p>
-          <h2 className="text-sm font-bold text-gray-800 dark:text-gray-100 truncate max-w-[220px]" dir="ltr">
+          <h2 className="max-w-[220px] truncate text-sm font-bold text-gray-800 dark:text-gray-100" dir="ltr">
             {displayUserIdentifier}
           </h2>
         </div>
@@ -178,7 +187,7 @@ export default function PanelHeader({ onMenuClick }) {
             type="button"
             onClick={() => setIsLangOpen((prev) => !prev)}
             aria-label={t.selectLang}
-            className="flex h-9 items-center gap-1.5 rounded-xl border border-gray-200 bg-gray-50 px-2.5 text-xs text-gray-700 transition-colors hover:bg-gray-100 dark:border-[#333333] dark:bg-[#2a2a2a] dark:text-gray-200 dark:hover:bg-[#383838] cursor-pointer"
+            className="flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-gray-200 bg-gray-50 px-2.5 text-xs text-gray-700 transition-colors hover:bg-gray-100 dark:border-[#333333] dark:bg-[#2a2a2a] dark:text-gray-200 dark:hover:bg-[#383838]"
           >
             <Globe className="h-4 w-4 text-[#0CBDE2]" />
             <CurrentFlag />
@@ -200,7 +209,7 @@ export default function PanelHeader({ onMenuClick }) {
                       setLanguage(code);
                       setIsLangOpen(false);
                     }}
-                    className={`flex w-full items-center justify-between px-3 py-2 text-xs transition-colors cursor-pointer ${
+                    className={`flex w-full cursor-pointer items-center justify-between px-3 py-2 text-xs transition-colors ${
                       isSelected
                         ? "bg-cyan-50 font-bold text-[#0CBDE2] dark:bg-[#07687C]/20"
                         : "text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-[#323232]"
@@ -224,7 +233,7 @@ export default function PanelHeader({ onMenuClick }) {
         <button
           type="button"
           onClick={toggleDarkMode}
-          className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 bg-gray-50 text-gray-700 transition-colors hover:bg-gray-100 dark:border-[#333333] dark:bg-[#2a2a2a] dark:text-gray-200 dark:hover:bg-[#333333] cursor-pointer"
+          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-gray-50 text-gray-700 transition-colors hover:bg-gray-100 dark:border-[#333333] dark:bg-[#2a2a2a] dark:text-gray-200 dark:hover:bg-[#333333]"
           aria-label={t.changeTheme}
         >
           {isDark ? <Sun className="h-4 w-4 text-white" /> : <Moon className="h-4 w-4 text-gray-700" />}
@@ -233,7 +242,7 @@ export default function PanelHeader({ onMenuClick }) {
         <button
           type="button"
           aria-label={t.notifications}
-          className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 bg-gray-50 text-gray-700 transition-colors hover:bg-gray-100 dark:border-[#333333] dark:bg-[#2a2a2a] dark:text-gray-200 dark:hover:bg-[#333333] cursor-pointer"
+          className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-gray-50 text-gray-700 transition-colors hover:bg-gray-100 dark:border-[#333333] dark:bg-[#2a2a2a] dark:text-gray-200 dark:hover:bg-[#333333]"
         >
           <Bell className="h-4 w-4 text-gray-500 dark:text-gray-400" />
           <span className="absolute top-2 end-2 h-1.5 w-1.5 rounded-full bg-[#0CBDE2]" />
@@ -243,16 +252,16 @@ export default function PanelHeader({ onMenuClick }) {
           <button
             type="button"
             onClick={() => setDropdownOpen((prev) => !prev)}
-            className="flex items-center gap-2 rounded-xl border border-gray-200 bg-gray-50 p-1.5 transition-colors hover:bg-gray-100 dark:border-[#333333] dark:bg-[#2a2a2a] dark:hover:bg-[#333333] cursor-pointer"
+            className="flex cursor-pointer items-center gap-2 rounded-xl border border-gray-200 bg-gray-50 p-1.5 transition-colors hover:bg-gray-100 dark:border-[#333333] dark:bg-[#2a2a2a] dark:hover:bg-[#333333]"
           >
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-200 dark:bg-gray-700 border border-gray-200 dark:border-[#333333]">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-gray-200 dark:border-[#333333] dark:bg-gray-700">
               {profileImage ? (
                 <img
                   src={profileImage}
                   alt="Avatar"
                   className="h-full w-full object-cover"
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
+                  onError={(event) => {
+                    event.currentTarget.style.display = "none";
                   }}
                 />
               ) : (
@@ -266,8 +275,8 @@ export default function PanelHeader({ onMenuClick }) {
             <div className="absolute end-0 top-full z-50 mt-2 w-56 rounded-2xl border border-gray-100 bg-white py-2 shadow-xl dark:border-[#3a3a3a] dark:bg-[#262626]">
               <div className="border-b border-gray-100 px-4 py-2.5 dark:border-[#333333]">
                 <p className="text-[11px] text-gray-400">{t.loggedInAs}</p>
-                <p className="mt-1 truncate text-xs font-semibold text-gray-800 dark:text-gray-200 text-left" dir="ltr">
-                  {userEmail || profile?.email || "کاربر آکادمی"}
+                <p className="mt-1 truncate text-left text-xs font-semibold text-gray-800 dark:text-gray-200" dir="ltr">
+                  {displayUserIdentifier}
                 </p>
               </div>
 
@@ -290,11 +299,11 @@ export default function PanelHeader({ onMenuClick }) {
                 </Link>
               </div>
 
-      <div className="border-t border-gray-100 pt-1 dark:border-[#333333]">
+              <div className="border-t border-gray-100 pt-1 dark:border-[#333333]">
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="flex w-full items-center gap-2.5 px-4 py-2 text-start text-xs text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
+                  className="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-start text-xs text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30"
                 >
                   <LogOut className="h-4 w-4" />
                   <span>{t.logout}</span>
@@ -306,4 +315,6 @@ export default function PanelHeader({ onMenuClick }) {
       </div>
     </header>
   );
-}
+};
+
+export default PanelHeader;

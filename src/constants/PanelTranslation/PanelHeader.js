@@ -1,0 +1,32 @@
+export const PanelHeaderTranslation = {
+  fa: {
+    welcome: "خوش آمدید",
+    selectLang: "انتخاب زبان",
+    changeTheme: "تغییر تم",
+    notifications: "اعلان‌ها",
+    homePage: "صفحه اصلی ",
+    profile: "پروفایل من",
+    logout: "خروج از حساب",
+    loggedInAs: "ورودی با حساب:",
+  },
+  en: {
+    welcome: "Welcome",
+    selectLang: "Select Language",
+    changeTheme: "Change Theme",
+    notifications: "Notifications",
+    homePage: "Home Page",
+    profile: "My Profile",
+    logout: "Logout",
+    loggedInAs: "Logged in as:",
+  },
+  ar: {
+    welcome: "مرحباً بك",
+    selectLang: "اختر اللغة",
+    changeTheme: "تغيير المظهر",
+    notifications: "الإشعارات",
+    homePage: "الرئيسية",
+    profile: "الملف الشخصي",
+    logout: "تسجيل الخروج",
+    loggedInAs: "مسجل الدخول باسم:",
+  },
+};
