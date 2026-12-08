@@ -12,7 +12,7 @@ import {
   addCourseFavorite,
   deleteCourseFavorite,
 } from "../../api/services/courseDetailService/courseDetailService";
-import defaultBannerImg from "../../assets/images/Group.png";
+import defaultBannerImg from "../../assets/images/CoBaCoursPIC.jpg";
 
 const BASE_URL = import.meta.env.VITE_BASE_URL || "";
 

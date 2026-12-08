@@ -9,7 +9,7 @@ import {
   addNewsDislike,
   addNewsFavorite,
 } from "../../api/services/getNews/NewsDetail/NewsHeroService";
-import defaultBannerImg from "../../assets/images/Group.png";
+import defaultBannerImg from "../../assets/images/CoBaNewsPIC.jpg";
 
 const BASE_URL = import.meta.env.VITE_BASE_URL || "";
 

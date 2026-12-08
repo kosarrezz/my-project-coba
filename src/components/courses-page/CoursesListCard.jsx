@@ -8,7 +8,7 @@ import {
   BookOpen01Icon,
 } from "@hugeicons/core-free-icons";
 import { BASE_URL } from "../../api/interceptor/apiClient";
-import defaultPic from "../../assets/images/defultNpagePic.png";
+import defaultPic from "../../assets/images/CoBaCoursPIC.jpg";
 import { useLanguage } from "../../context/LanguageContext";
 import { CoursesCardTranslation } from "../../constants/CoursesTranslation/CoursesCardTranslations";
 

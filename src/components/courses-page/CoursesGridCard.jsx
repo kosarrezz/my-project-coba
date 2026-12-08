@@ -7,7 +7,7 @@ import {
   UserGroupIcon,
 } from "@hugeicons/core-free-icons";
 import { BASE_URL } from "../../api/interceptor/apiClient";
-import defaultPic from "../../assets/images/defultNpagePic.png";
+import defaultPic from "../../assets/images/CoBaCoursPIC.jpg";
 import { useLanguage } from "../../context/LanguageContext";
 import { CoursesCardTranslation } from "../../constants/CoursesTranslation/CoursesCardTranslations";
 
@@ -55,9 +55,6 @@ const CoursesGridCard = ({ course }) => {
       className="group flex h-full flex-col overflow-hidden rounded-[32px] border border-gray-100 bg-[#F8F9FA] shadow-[0_4px_20px_rgba(0,0,0,0.04)] transition-all duration-300 hover:-translate-y-1 hover:shadow-lg dark:border-gray-800 dark:bg-[#212121]"
     >
       <div className="relative h-[190px] w-full shrink-0 overflow-hidden bg-gray-100 dark:bg-gray-800">
-        <div className="pointer-events-none absolute -right-6 -top-6 z-20 h-24 w-24 rounded-full border-[6px] border-white/20" />
-        <div className="pointer-events-none absolute -left-6 top-8 z-20 h-16 w-16 rounded-full border-[5px] border-white/20" />
-
         <img
           src={defaultPic}
           alt={imageUrl ? "" : courseTitle}

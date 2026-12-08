@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useState } from "react";
 import { BASE_URL } from "../../api/interceptor/apiClient";
-import defaultPic from "../../assets/images/defultNpagePic.png";
+import defaultPic from "../../assets/images/CoBaNewsPIC.jpg";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { UserGroupIcon, Book02Icon } from "@hugeicons/core-free-icons";
 import { useLanguage } from "../../context/LanguageContext";
@@ -20,12 +20,10 @@ const NewsListCard = ({ news }) => {
     : defaultPic;
   const [isImageLoaded, setIsImageLoaded] = useState(false);
 
-  
   const title = news?.title || news?.googleTitle || t.defaultTitle;
   const description = news?.miniDescribe || news?.googleDescribe || t.defaultDesc;
   const view = news?.currentView ?? 0;
   const lessonsCount = news?.lessonsCount ?? 2;
-
 
   return (
     <Link

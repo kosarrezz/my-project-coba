@@ -60,16 +60,16 @@ const CourseComments = ({ courseId }) => {
   const [replyLoading, setReplyLoading] = useState(false);
   const [replyForm, setReplyForm] = useState({ title: "", describe: "" });
 
-  const fetchComments = async () => {
+  const fetchComments = async (silent = false) => {
     if (!courseId) return;
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await getCourseComments(courseId);
       setComments(Array.isArray(res) ? res : res?.data || []);
     } catch {
       setComments([]);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -140,7 +140,7 @@ const CourseComments = ({ courseId }) => {
       setCommentForm({ title: "", describe: "" });
       setEditingId(null);
       setIsModalOpen(false);
-      await fetchComments();
+      await fetchComments(true);
     } catch {
       toast.error(t.errorMsg);
     } finally {
@@ -175,6 +175,53 @@ const CourseComments = ({ courseId }) => {
   };
 
   const handleReaction = async (item, isDislike) => {
+    const prevComments = [...comments];
+
+    setComments((prev) =>
+      prev.map((c) => {
+        if (c.id !== item.id) return c;
+
+        let likeCount = Number(c.likeCount) || 0;
+        let disslikeCount = Number(c.disslikeCount) || 0;
+        let currentUserIsLike = Boolean(c.currentUserIsLike);
+        let currentUserIsDissLike = Boolean(c.currentUserIsDissLike);
+
+        if (isDislike) {
+          if (currentUserIsDissLike) {
+            currentUserIsDissLike = false;
+            disslikeCount = Math.max(0, disslikeCount - 1);
+          } else {
+            currentUserIsDissLike = true;
+            disslikeCount += 1;
+            if (currentUserIsLike) {
+              currentUserIsLike = false;
+              likeCount = Math.max(0, likeCount - 1);
+            }
+          }
+        } else {
+          if (currentUserIsLike) {
+            currentUserIsLike = false;
+            likeCount = Math.max(0, likeCount - 1);
+          } else {
+            currentUserIsLike = true;
+            likeCount += 1;
+            if (currentUserIsDissLike) {
+              currentUserIsDissLike = false;
+              disslikeCount = Math.max(0, disslikeCount - 1);
+            }
+          }
+        }
+
+        return {
+          ...c,
+          likeCount,
+          disslikeCount,
+          currentUserIsLike,
+          currentUserIsDissLike,
+        };
+      })
+    );
+
     try {
       if (isDislike) {
         item.currentUserIsDissLike
@@ -185,8 +232,9 @@ const CourseComments = ({ courseId }) => {
           ? await deleteCourseCommentReaction(item.id)
           : await addCourseCommentLike(item.id);
       }
-      await fetchComments();
+      await fetchComments(true);
     } catch {
+      setComments(prevComments);
       toast.error(t.errorMsg);
     }
   };
@@ -300,7 +348,7 @@ const CourseComments = ({ courseId }) => {
                     <button
                       type="button"
                       onClick={() => handleReaction(item, false)}
-                      className={`flex items-center gap-1 text-xs ${item.currentUserIsLike ? "text-[#0CBDE2]" : "text-gray-500"}`}
+                      className={`flex items-center gap-1 text-xs transition-colors ${item.currentUserIsLike ? "text-[#0CBDE2]" : "text-gray-500"}`}
                     >
                       <ThumbsUpIcon size={16} />
                       <span>{item.likeCount}</span>
@@ -308,7 +356,7 @@ const CourseComments = ({ courseId }) => {
                     <button
                       type="button"
                       onClick={() => handleReaction(item, true)}
-                      className={`flex items-center gap-1 text-xs ${item.currentUserIsDissLike ? "text-red-500" : "text-gray-500"}`}
+                      className={`flex items-center gap-1 text-xs transition-colors ${item.currentUserIsDissLike ? "text-red-500" : "text-gray-500"}`}
                     >
                       <ThumbsDownIcon size={16} />
                       <span>{item.disslikeCount}</span>
