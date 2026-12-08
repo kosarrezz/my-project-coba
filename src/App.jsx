@@ -24,7 +24,7 @@ import LoginForm from "./components/Auth/LoginForm";
 import RegisterForm from "./components/Auth/RegisterForm";
 import ResetPassword from "./components/Auth/ResetPassword/ResetPassword";
 import { Toaster } from "react-hot-toast";
-
+import AIChatWidget from "./components/AIChatWidget/AIChatWidget"
 export default function App() {
   return (
     <ThemeProvider>
@@ -68,6 +68,7 @@ export default function App() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <AIChatWidget />
     </ThemeProvider>
   );
 }
