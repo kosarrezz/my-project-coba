@@ -1,6 +1,6 @@
 import { Routes, Route, Navigate } from "react-router-dom";
-import { ThemeProvider } from "./context/ThemeContext"; 
-import ScrollToTop from "./components/common/ScrollToTop";  
+import { ThemeProvider } from "./context/ThemeContext";
+import ScrollToTop from "./components/common/ScrollToTop";
 import MainLayout from "./components/layout/MainLayout";
 import AuthLayout from "./components/layout/AuthLayout";
 import PanelLayout from "./components/Panel/PanelLayout";
@@ -24,7 +24,9 @@ import LoginForm from "./components/Auth/LoginForm";
 import RegisterForm from "./components/Auth/RegisterForm";
 import ResetPassword from "./components/Auth/ResetPassword/ResetPassword";
 import { Toaster } from "react-hot-toast";
-import AIChatWidget from "./components/AIChatWidget/AIChatWidget"
+import AIChatWidget from "./components/AIChatWidget/AIChatWidget";
+import QuizPage from "./pages/QuizPage";
+
 export default function App() {
   return (
     <ThemeProvider>
@@ -38,8 +40,9 @@ export default function App() {
           <Route path="/teachers" element={<TeachersPage />} />
           <Route path="/teachers/:teacherId" element={<TeacherDetailPage />} />
           <Route path="/news" element={<NewsPage />} />
-          <Route path="/news/:newsId" element={<NewsDetailPage />} /> 
+          <Route path="/news/:newsId" element={<NewsDetailPage />} />
           <Route path="/contact" element={<ContactUsPage />} />
+          <Route path="/quiz" element={<QuizPage />} />
         </Route>
 
         <Route element={<AuthLayout />}>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowDown01Icon,
@@ -121,7 +121,11 @@ const CoursesPage = () => {
           course?.description,
           course?.teacherName,
           course?.technologyList,
-        ].some((value) => String(value || "").toLowerCase().includes(query))
+        ].some((value) =>
+          String(value || "")
+            .toLowerCase()
+            .includes(query),
+        ),
       );
     }
 
@@ -169,7 +173,7 @@ const CoursesPage = () => {
               (name) =>
                 name === categoryName ||
                 name.includes(categoryName) ||
-                categoryName.includes(name)
+                categoryName.includes(name),
             )
           );
         });
@@ -185,14 +189,14 @@ const CoursesPage = () => {
             course?.teacherID ??
             course?.teacher?.id ??
             course?.teacher?.teacherId ??
-            ""
+            "",
         ).trim();
 
         const teacherName = String(
           course?.teacherName ??
             course?.teacher?.fullName ??
             course?.teacher?.name ??
-            ""
+            "",
         )
           .trim()
           .toLowerCase();
@@ -253,7 +257,8 @@ const CoursesPage = () => {
   }, [page, totalPages]);
 
   const formatNumber = (number) => {
-    const locale = language === "fa" ? "fa-IR" : language === "ar" ? "ar-EG" : "en-US";
+    const locale =
+      language === "fa" ? "fa-IR" : language === "ar" ? "ar-EG" : "en-US";
     return number.toLocaleString(locale);
   };
 
@@ -312,6 +317,23 @@ const CoursesPage = () => {
     >
       <div className="mx-auto max-w-7xl">
         <CoursesHeroBanner />
+        <div className="mb-6 flex flex-col items-start justify-between gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-[#212121] sm:flex-row sm:items-center">
+          <div>
+            <h2 className="text-sm font-bold text-gray-800 dark:text-white">
+              نمی‌دونی از چه سطحی شروع کنی؟
+            </h2>
+            <p className="mt-1 text-xs text-gray-400 dark:text-neutral-400">
+              با پاسخ به چند سؤال ساده، سطح مناسب تو مشخص می‌شود.
+            </p>
+          </div>
+
+          <Link
+            to="/quiz"
+            className="shrink-0 rounded-xl bg-[#0CBDE2] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#0aa9c9]"
+          >
+            شروع تست تعیین سطح
+          </Link>
+        </div>
 
         <div className="flex flex-col items-start gap-8 lg:flex-row">
           <div className="w-full shrink-0 lg:w-72">
@@ -323,7 +345,7 @@ const CoursesPage = () => {
                 setSelectedCategories((previous) =>
                   previous.includes(category)
                     ? previous.filter((item) => item !== category)
-                    : [...previous, category]
+                    : [...previous, category],
                 );
                 setCurrentPage(1);
               }}
@@ -338,7 +360,7 @@ const CoursesPage = () => {
               selectedTeacher={selectedTeacher}
               setSelectedTeacher={(teacher) => {
                 setSelectedTeacher((previous) =>
-                  previous === teacher ? "" : teacher
+                  previous === teacher ? "" : teacher,
                 );
                 setCurrentPage(1);
               }}
@@ -426,7 +448,7 @@ const CoursesPage = () => {
                   value={selectedSort.id}
                   onChange={(event) => {
                     const option = SORT_OPTIONS.find(
-                      (item) => item.id === event.target.value
+                      (item) => item.id === event.target.value,
                     );
                     if (option) {
                       setSelectedSort(option);
@@ -503,7 +525,10 @@ const CoursesPage = () => {
                       />
                     </button>
 
-                    <div className="flex items-center gap-1.5" dir={isRtl ? "rtl" : "ltr"}>
+                    <div
+                      className="flex items-center gap-1.5"
+                      dir={isRtl ? "rtl" : "ltr"}
+                    >
                       {pageNumbers.map((number) => (
                         <button
                           key={number}
