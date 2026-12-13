@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
@@ -8,6 +9,7 @@ import {
   FileText,
   MessageCircle,
   User,
+  Briefcase,
   LogOut,
   AlertTriangle,
   X,
@@ -17,8 +19,6 @@ import { PanelSideTranslation } from "../../constants/PanelTranslation/PanelSide
 
 import logoIcon from "../../assets/icons/Untitled-1 4.svg";
 import logoText from "../../assets/icons/Untitled-1 3.svg";
-
-
 
 const PanelSidebar = () => {
   const navigate = useNavigate();
@@ -32,6 +32,7 @@ const PanelSidebar = () => {
     { name: t.dashboard, path: "/panel/dashboard", icon: LayoutDashboard },
     { name: t.myCourses, path: "/panel/my-courses", icon: BookOpen },
     { name: t.myReserves, path: "/panel/my-reserves", icon: Clock },
+    { name: t.myBackpack, path: "/panel/my-backpack", icon: Briefcase },
     { name: t.favCourses, path: "/panel/fav-courses", icon: Bookmark },
     { name: t.favArticles, path: "/panel/fav-articles", icon: FileText },
     { name: t.myActivities, path: "/panel/my-activities", icon: MessageCircle },
@@ -62,13 +63,22 @@ const PanelSidebar = () => {
       >
         <div>
           <div className="flex items-center gap-3 mb-10">
-            <img src={logoIcon} alt="Logo" className="w-10 h-10 object-contain" />
-            <img src={logoText} alt="Logo Text" className="h-6 object-contain" />
+            <img
+              src={logoIcon}
+              alt="Logo"
+              className="w-10 h-10 object-contain"
+            />
+            <img
+              src={logoText}
+              alt="Logo Text"
+              className="h-6 object-contain"
+            />
           </div>
 
           <nav className="flex flex-col gap-2">
             {menuItems.map((item) => {
               const Icon = item.icon;
+
               return (
                 <NavLink
                   key={item.path}
@@ -111,6 +121,7 @@ const PanelSidebar = () => {
               <div className="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-950/50 text-red-500 flex items-center justify-center">
                 <AlertTriangle className="w-5 h-5" />
               </div>
+
               <button
                 type="button"
                 onClick={handleCloseModal}
@@ -123,6 +134,7 @@ const PanelSidebar = () => {
             <h3 className="text-lg font-bold text-zinc-900 dark:text-white mb-2">
               {t.modalTitle}
             </h3>
+
             <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed mb-6">
               {t.modalDesc}
             </p>
@@ -135,6 +147,7 @@ const PanelSidebar = () => {
               >
                 {t.modalConfirm}
               </button>
+
               <button
                 type="button"
                 onClick={handleCloseModal}

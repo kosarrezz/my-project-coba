@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowDown01Icon,
-  ArrowLeft01Icon,
-  ArrowRight01Icon,
+  BookOpen01Icon,
   FilterHorizontalIcon,
   GridViewIcon,
   ListViewIcon,
@@ -15,9 +14,17 @@ import CoursesHeroBanner from "../components/courses-page/CoursesHeroBanner";
 import CoursesGridCard from "../components/courses-page/CoursesGridCard";
 import CoursesListCard from "../components/courses-page/CoursesListCard";
 import CoursesFilterSidebar from "../components/courses-page/CoursesFilterSidebar";
+import CourseCompareModal from "../components/courses-page/CourseCompareModal";
 import { getCourses } from "../api/services/getCourses/getCourses";
 import { useLanguage } from "../context/LanguageContext";
 import { CoursesPageTranslation } from "../constants/CoursesTranslation/CoursesPageTranslation";
+import {
+  getCompareCourses,
+  saveCompareCourses,
+} from "../utils/courseCompareStorage";
+
+const ITEMS_PER_PAGE = 12;
+const VISIBLE_PAGES = 5;
 
 const SORT_OPTIONS = [
   { id: "popular", col: "LikeCount", type: "DESC" },
@@ -59,9 +66,7 @@ const cleanWord = (value) =>
     .replace(/[^a-z0-9\u0600-\u06FF]/gi, "");
 
 const CoursesPage = () => {
-  const navigate = useNavigate();
   const { language = "fa" } = useLanguage();
-
   const t = CoursesPageTranslation[language] || CoursesPageTranslation.fa;
   const isRtl = language === "fa" || language === "ar";
 
@@ -78,6 +83,12 @@ const CoursesPage = () => {
   const [minPrice, setMinPrice] = useState(0);
   const [maxPrice, setMaxPrice] = useState(10000000);
   const [selectedTeacher, setSelectedTeacher] = useState("");
+  const [compareCourses, setCompareCourses] = useState(getCompareCourses);
+  const [isCompareModalOpen, setIsCompareModalOpen] = useState(false);
+
+  useEffect(() => {
+    saveCompareCourses(compareCourses);
+  }, [compareCourses]);
 
   useEffect(() => {
     const timeoutId = setTimeout(() => {
@@ -108,6 +119,35 @@ const CoursesPage = () => {
     fetchCourses();
   }, []);
 
+  const toggleCompare = (course) => {
+    const courseId = course.courseId;
+
+    const isSelected = compareCourses.some(
+      (item) => item.courseId === courseId
+    );
+
+    if (isSelected) {
+      setCompareCourses((previous) =>
+        previous.filter((item) => item.courseId !== courseId)
+      );
+      return;
+    }
+
+    if (compareCourses.length >= 2) return;
+
+    const nextCourses = [...compareCourses, course];
+    setCompareCourses(nextCourses);
+
+    if (nextCourses.length === 2) {
+      setIsCompareModalOpen(true);
+    }
+  };
+
+  const clearCompare = () => {
+    setCompareCourses([]);
+    setIsCompareModalOpen(false);
+  };
+
   const filteredCourses = useMemo(() => {
     let result = [...courses];
     const query = debouncedSearchQuery.trim().toLowerCase();
@@ -124,8 +164,8 @@ const CoursesPage = () => {
         ].some((value) =>
           String(value || "")
             .toLowerCase()
-            .includes(query),
-        ),
+            .includes(query)
+        )
       );
     }
 
@@ -173,7 +213,7 @@ const CoursesPage = () => {
               (name) =>
                 name === categoryName ||
                 name.includes(categoryName) ||
-                categoryName.includes(name),
+                categoryName.includes(name)
             )
           );
         });
@@ -189,14 +229,14 @@ const CoursesPage = () => {
             course?.teacherID ??
             course?.teacher?.id ??
             course?.teacher?.teacherId ??
-            "",
+            ""
         ).trim();
 
         const teacherName = String(
           course?.teacherName ??
             course?.teacher?.fullName ??
             course?.teacher?.name ??
-            "",
+            ""
         )
           .trim()
           .toLowerCase();
@@ -245,13 +285,26 @@ const CoursesPage = () => {
     selectedSort,
   ]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredCourses.length / 12));
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredCourses.length / ITEMS_PER_PAGE)
+  );
+
   const page = Math.min(currentPage, totalPages);
-  const pageCourses = filteredCourses.slice((page - 1) * 12, page * 12);
+  const pageCourses = filteredCourses.slice(
+    (page - 1) * ITEMS_PER_PAGE,
+    page * ITEMS_PER_PAGE
+  );
 
   const pageNumbers = useMemo(() => {
-    const start = Math.max(1, Math.min(page - 2, totalPages - 4));
-    const end = Math.min(totalPages, start + 4);
+    const start = Math.max(
+      1,
+      Math.min(
+        page - Math.floor(VISIBLE_PAGES / 2),
+        totalPages - VISIBLE_PAGES + 1
+      )
+    );
+    const end = Math.min(totalPages, start + VISIBLE_PAGES - 1);
 
     return Array.from({ length: end - start + 1 }, (_, index) => start + index);
   }, [page, totalPages]);
@@ -259,6 +312,7 @@ const CoursesPage = () => {
   const formatNumber = (number) => {
     const locale =
       language === "fa" ? "fa-IR" : language === "ar" ? "ar-EG" : "en-US";
+
     return number.toLocaleString(locale);
   };
 
@@ -285,26 +339,27 @@ const CoursesPage = () => {
   };
 
   const renderCourse = (course) => {
-    const courseId = course.courseId || course.id;
+    const isSelected = compareCourses.some(
+      (item) => item.courseId === course.courseId
+    );
 
     return (
       <div
-        key={courseId}
-        role="link"
-        tabIndex={0}
-        onClick={() => courseId && navigate(`/courses/${courseId}`)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            if (courseId) navigate(`/courses/${courseId}`);
-          }
-        }}
-        className="cursor-pointer transition-transform duration-200 hover:-translate-y-1"
+        key={course.courseId}
+        className="transition-transform duration-200 hover:-translate-y-1"
       >
         {isGridView ? (
-          <CoursesGridCard course={course} />
+          <CoursesGridCard
+            course={course}
+            isSelected={isSelected}
+            onToggleCompare={toggleCompare}
+          />
         ) : (
-          <CoursesListCard course={course} />
+          <CoursesListCard
+            course={course}
+            isSelected={isSelected}
+            onToggleCompare={toggleCompare}
+          />
         )}
       </div>
     );
@@ -317,6 +372,7 @@ const CoursesPage = () => {
     >
       <div className="mx-auto max-w-7xl">
         <CoursesHeroBanner />
+
         <div className="mb-6 flex flex-col items-start justify-between gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-[#212121] sm:flex-row sm:items-center">
           <div>
             <h2 className="text-sm font-bold text-gray-800 dark:text-white">
@@ -335,6 +391,29 @@ const CoursesPage = () => {
           </Link>
         </div>
 
+        <div className="mb-8 flex flex-col items-center justify-between gap-4 rounded-2xl border border-[#0CBDE2]/20 bg-white p-5 shadow-sm dark:border-[#0CBDE2]/20 dark:bg-[#212121] sm:flex-row">
+          <div className="flex items-center gap-3">
+            <div className="rounded-xl bg-[#E6F7FA] p-3 text-[#0CBDE2] dark:bg-[#0CBDE2]/20">
+              <HugeiconsIcon icon={BookOpen01Icon} size={24} />
+            </div>
+            <div>
+              <h2 className="font-bold text-gray-800 dark:text-white">
+                {t.budgetBannerTitle}
+              </h2>
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                {t.budgetBannerDescription}
+              </p>
+            </div>
+          </div>
+
+          <Link
+            to="/budget-builder"
+            className="shrink-0 rounded-xl bg-[#0CBDE2] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#09a8c9]"
+          >
+            {t.budgetBannerButton}
+          </Link>
+        </div>
+
         <div className="flex flex-col items-start gap-8 lg:flex-row">
           <div className="w-full shrink-0 lg:w-72">
             <CoursesFilterSidebar
@@ -345,7 +424,7 @@ const CoursesPage = () => {
                 setSelectedCategories((previous) =>
                   previous.includes(category)
                     ? previous.filter((item) => item !== category)
-                    : [...previous, category],
+                    : [...previous, category]
                 );
                 setCurrentPage(1);
               }}
@@ -360,7 +439,7 @@ const CoursesPage = () => {
               selectedTeacher={selectedTeacher}
               setSelectedTeacher={(teacher) => {
                 setSelectedTeacher((previous) =>
-                  previous === teacher ? "" : teacher,
+                  previous === teacher ? "" : teacher
                 );
                 setCurrentPage(1);
               }}
@@ -417,7 +496,6 @@ const CoursesPage = () => {
                       isRtl ? "pl-10 pr-4" : "pl-4 pr-10"
                     }`}
                   />
-
                   <span
                     className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-gray-400 dark:text-neutral-500 ${
                       isRtl ? "left-3" : "right-3"
@@ -448,16 +526,15 @@ const CoursesPage = () => {
                   value={selectedSort.id}
                   onChange={(event) => {
                     const option = SORT_OPTIONS.find(
-                      (item) => item.id === event.target.value,
+                      (item) => item.id === event.target.value
                     );
+
                     if (option) {
                       setSelectedSort(option);
                       setCurrentPage(1);
                     }
                   }}
-                  className={`w-full appearance-none cursor-pointer rounded-2xl border border-transparent bg-gray-100 py-2.5 text-xs font-semibold text-gray-700 hover:bg-gray-200/70 focus:outline-none focus:ring-1 focus:ring-[#0CBDE2] dark:border-neutral-700/50 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700/60 sm:w-auto ${
-                    isRtl ? "pl-9 pr-9" : "pl-9 pr-9"
-                  }`}
+                  className="w-full cursor-pointer appearance-none rounded-2xl border border-transparent bg-gray-100 py-2.5 pl-9 pr-9 text-xs font-semibold text-gray-700 hover:bg-gray-200/70 focus:outline-none focus:ring-1 focus:ring-[#0CBDE2] dark:border-neutral-700/50 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700/60 sm:w-auto"
                 >
                   {SORT_OPTIONS.map((option) => (
                     <option key={option.id} value={option.id}>
@@ -465,7 +542,6 @@ const CoursesPage = () => {
                     </option>
                   ))}
                 </select>
-
                 <span
                   className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-gray-500 dark:text-neutral-400 ${
                     isRtl ? "right-3" : "left-3"
@@ -474,7 +550,6 @@ const CoursesPage = () => {
                 >
                   <HugeiconsIcon icon={FilterHorizontalIcon} size={16} />
                 </span>
-
                 <span
                   className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-gray-400 dark:text-neutral-500 ${
                     isRtl ? "left-3" : "right-3"
@@ -510,19 +585,16 @@ const CoursesPage = () => {
                   <nav
                     className="mt-10 flex items-center justify-center gap-2"
                     dir="ltr"
-                    aria-label={t.paginationLabel}
+                    aria-label="Pagination"
                   >
                     <button
                       type="button"
-                      onClick={() => goToPage(page + (isRtl ? 1 : -1))}
-                      disabled={isRtl ? page >= totalPages : page <= 1}
-                      aria-label={t.previousPage}
-                      className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0CBDE2] text-white transition-colors hover:bg-[#0aa9c9] disabled:cursor-not-allowed disabled:bg-[#0CBDE2]/30 dark:disabled:bg-[#0CBDE2]/20"
+                      onClick={() => goToPage(page - 1)}
+                      disabled={page <= 1}
+                      aria-label="Previous page"
+                      className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0CBDE2] text-lg font-bold text-white transition-colors hover:bg-[#0aa9c9] disabled:cursor-not-allowed disabled:bg-[#0CBDE2]/30 dark:disabled:bg-[#0CBDE2]/20"
                     >
-                      <HugeiconsIcon
-                        icon={isRtl ? ArrowRight01Icon : ArrowLeft01Icon}
-                        size={16}
-                      />
+                      ←
                     </button>
 
                     <div
@@ -535,7 +607,7 @@ const CoursesPage = () => {
                           type="button"
                           onClick={() => goToPage(number)}
                           aria-current={number === page ? "page" : undefined}
-                          aria-label={`${t.page} ${formatNumber(number)}`}
+                          aria-label={`Page ${number}`}
                           className={`h-9 w-9 rounded-xl text-xs font-bold transition-colors ${
                             number === page
                               ? "bg-[#0CBDE2] text-white shadow-sm"
@@ -549,15 +621,12 @@ const CoursesPage = () => {
 
                     <button
                       type="button"
-                      onClick={() => goToPage(page + (isRtl ? -1 : 1))}
-                      disabled={isRtl ? page <= 1 : page >= totalPages}
-                      aria-label={t.nextPage}
-                      className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0CBDE2] text-white transition-colors hover:bg-[#0aa9c9] disabled:cursor-not-allowed disabled:bg-[#0CBDE2]/30 dark:disabled:bg-[#0CBDE2]/20"
+                      onClick={() => goToPage(page + 1)}
+                      disabled={page >= totalPages}
+                      aria-label="Next page"
+                      className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0CBDE2] text-lg font-bold text-white transition-colors hover:bg-[#0aa9c9] disabled:cursor-not-allowed disabled:bg-[#0CBDE2]/30 dark:disabled:bg-[#0CBDE2]/20"
                     >
-                      <HugeiconsIcon
-                        icon={isRtl ? ArrowLeft01Icon : ArrowRight01Icon}
-                        size={16}
-                      />
+                      →
                     </button>
                   </nav>
                 )}
@@ -582,6 +651,33 @@ const CoursesPage = () => {
           </main>
         </div>
       </div>
+
+      {compareCourses.length === 2 && !isCompareModalOpen && (
+        <button
+          type="button"
+          onClick={() => setIsCompareModalOpen(true)}
+          className="fixed bottom-6 left-6 z-40 flex items-center gap-2 rounded-2xl bg-[#0CBDE2] px-5 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-[#09a8c9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0CBDE2] focus-visible:ring-offset-2"
+        >
+          <span>
+            {language === "fa"
+              ? "مشاهده مقایسه"
+              : language === "ar"
+                ? "عرض المقارنة"
+                : "View comparison"}
+          </span>
+          <span className="rounded-lg bg-white/20 px-2 py-0.5" dir="ltr">
+            2
+          </span>
+        </button>
+      )}
+
+      {isCompareModalOpen && compareCourses.length === 2 && (
+        <CourseCompareModal
+          courses={compareCourses}
+          onClose={() => setIsCompareModalOpen(false)}
+          onClear={clearCompare}
+        />
+      )}
     </div>
   );
 };

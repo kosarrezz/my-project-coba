@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -18,6 +19,7 @@ import { useLanguage } from "../context/LanguageContext";
 import { NewsPageTranslations } from "../constants/NewsTranslation/NewsPageTranslation";
 
 const ITEMS_PER_PAGE = 12;
+const VISIBLE_PAGES = 5;
 
 const SORT_OPTIONS = [
   { id: "newest", labelKey: "newest", col: "InsertDate", type: "DESC" },
@@ -36,11 +38,9 @@ const NewsPage = () => {
   const [loading, setLoading] = useState(true);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const [isSortOpen, setIsSortOpen] = useState(false);
-
   const [rawNews, setRawNews] = useState([]);
   const [categories, setCategories] = useState([]);
   const [isLoadingCategories, setIsLoadingCategories] = useState(false);
-
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -52,15 +52,17 @@ const NewsPage = () => {
       setDebouncedSearch(searchQuery);
       setCurrentPage(1);
     }, 400);
+
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
   useEffect(() => {
-    const handleOutsideClick = (e) => {
-      if (sortRef.current && !sortRef.current.contains(e.target)) {
+    const handleOutsideClick = (event) => {
+      if (sortRef.current && !sortRef.current.contains(event.target)) {
         setIsSortOpen(false);
       }
     };
+
     document.addEventListener("mousedown", handleOutsideClick);
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
@@ -68,13 +70,15 @@ const NewsPage = () => {
   const fetchNews = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await getNews({
+
+      const response = await getNews({
         PageNumber: 1,
         RowsOfPage: 100,
         SortingCol: selectedSort.col,
         SortType: selectedSort.type,
       });
-      setRawNews(Array.isArray(res?.news) ? res.news : []);
+
+      setRawNews(Array.isArray(response?.news) ? response.news : []);
     } catch {
       setRawNews([]);
     } finally {
@@ -85,8 +89,12 @@ const NewsPage = () => {
   const fetchCategories = useCallback(async () => {
     try {
       setIsLoadingCategories(true);
-      const res = await getNewsCategories();
-      const list = Array.isArray(res) ? res : res?.data || res?.result || [];
+
+      const response = await getNewsCategories();
+      const list = Array.isArray(response)
+        ? response
+        : response?.data || response?.result || [];
+
       setCategories(Array.isArray(list) ? list : []);
     } catch {
       setCategories([]);
@@ -102,21 +110,25 @@ const NewsPage = () => {
 
   const filteredNews = useMemo(() => {
     let result = [...rawNews];
-    const q = debouncedSearch.trim().toLowerCase();
+    const query = debouncedSearch.trim().toLowerCase();
 
-    if (q) {
+    if (query) {
       result = result.filter((item) => {
         const title = item?.title || item?.googleTitle || "";
-        return title.toLowerCase().includes(q);
+        return String(title).toLowerCase().includes(query);
       });
     }
 
     if (selectedCategories.length > 0) {
       result = result.filter((item) => {
-        const catName = item?.newsCatregoryName || "";
-        const catId = item?.newsCatregoryId;
+        const categoryName = item?.newsCatregoryName || "";
+        const categoryId = item?.newsCatregoryId;
+
         return selectedCategories.some(
-          (c) => c === catName || c === catId || String(c) === String(catId)
+          (category) =>
+            category === categoryName ||
+            category === categoryId ||
+            String(category) === String(categoryId)
         );
       });
     }
@@ -124,17 +136,40 @@ const NewsPage = () => {
     return result;
   }, [rawNews, debouncedSearch, selectedCategories]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredNews.length / ITEMS_PER_PAGE));
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredNews.length / ITEMS_PER_PAGE)
+  );
+
   const safePage = Math.min(currentPage, totalPages);
+
   const paginatedNews = useMemo(() => {
     const start = (safePage - 1) * ITEMS_PER_PAGE;
     return filteredNews.slice(start, start + ITEMS_PER_PAGE);
   }, [filteredNews, safePage]);
 
-  const formatNum = (num) => num.toLocaleString(language === "fa" ? "fa-IR" : "en-US");
+  const pageNumbers = useMemo(() => {
+    const start = Math.max(
+      1,
+      Math.min(safePage - Math.floor(VISIBLE_PAGES / 2), totalPages - VISIBLE_PAGES + 1)
+    );
+    const end = Math.min(totalPages, start + VISIBLE_PAGES - 1);
+
+    return Array.from({ length: end - start + 1 }, (_, index) => start + index);
+  }, [safePage, totalPages]);
+
+  const goToPage = (nextPage) => {
+    setCurrentPage(Math.min(Math.max(1, nextPage), totalPages));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const formatNum = (number) => String(number);
 
   return (
-    <div className="min-h-screen bg-gray-50/50 px-4 py-6 dark:bg-[#181818] sm:px-6 lg:px-8" dir={isRtl ? "rtl" : "ltr"}>
+    <div
+      className="min-h-screen bg-gray-50/50 px-4 py-6 dark:bg-[#181818] sm:px-6 lg:px-8"
+      dir={isRtl ? "rtl" : "ltr"}
+    >
       <div className="mx-auto max-w-7xl">
         <NewsHeroBanner />
 
@@ -146,9 +181,11 @@ const NewsPage = () => {
               categories={categories}
               isLoading={isLoadingCategories}
               selectedCategories={selectedCategories}
-              onSelectCategory={(cat) => {
-                setSelectedCategories((prev) =>
-                  prev.includes(cat) ? prev.filter((i) => i !== cat) : [...prev, cat]
+              onSelectCategory={(category) => {
+                setSelectedCategories((previous) =>
+                  previous.includes(category)
+                    ? previous.filter((item) => item !== category)
+                    : [...previous, category]
                 );
                 setCurrentPage(1);
               }}
@@ -162,25 +199,41 @@ const NewsPage = () => {
                   <button
                     type="button"
                     onClick={() => setIsGridView(true)}
-                    className={`rounded-xl p-2 ${isGridView ? "bg-white text-gray-800 shadow-sm dark:bg-[#212121] dark:text-white" : "text-gray-400"}`}
+                    aria-label={t.gridTitle || "Grid view"}
+                    aria-pressed={isGridView}
+                    className={`rounded-xl p-2 ${
+                      isGridView
+                        ? "bg-white text-gray-800 shadow-sm dark:bg-[#212121] dark:text-white"
+                        : "text-gray-400"
+                    }`}
                   >
                     <GridViewIcon size={20} strokeWidth={2} />
                   </button>
                   <button
                     type="button"
                     onClick={() => setIsGridView(false)}
-                    className={`rounded-xl p-2 ${!isGridView ? "bg-white text-gray-800 shadow-sm dark:bg-[#212121] dark:text-white" : "text-gray-400"}`}
+                    aria-label={t.listTitle || "List view"}
+                    aria-pressed={!isGridView}
+                    className={`rounded-xl p-2 ${
+                      !isGridView
+                        ? "bg-white text-gray-800 shadow-sm dark:bg-[#212121] dark:text-white"
+                        : "text-gray-400"
+                    }`}
                   >
                     <ListViewIcon size={20} strokeWidth={2} />
                   </button>
                 </div>
 
                 <div className="relative flex-1">
-                  <Search01Icon size={16} strokeWidth={2} className="absolute start-4 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <Search01Icon
+                    size={16}
+                    strokeWidth={2}
+                    className="absolute start-4 top-1/2 -translate-y-1/2 text-gray-400"
+                  />
                   <input
                     type="text"
                     value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onChange={(event) => setSearchQuery(event.target.value)}
                     placeholder={t.searchPlaceholder}
                     className="w-full rounded-2xl border border-transparent bg-gray-100/70 py-2.5 pe-4 ps-11 text-xs font-medium text-gray-800 outline-none focus:border-[#0CBDE2] dark:border-neutral-700/50 dark:bg-neutral-800/80 dark:text-neutral-100"
                   />
@@ -189,12 +242,16 @@ const NewsPage = () => {
                 <div ref={sortRef} className="relative hidden shrink-0 lg:block">
                   <button
                     type="button"
-                    onClick={() => setIsSortOpen((prev) => !prev)}
+                    onClick={() => setIsSortOpen((previous) => !previous)}
                     className="flex items-center gap-2 rounded-2xl bg-gray-100 px-4 py-2.5 text-xs font-bold text-gray-700 hover:text-[#0CBDE2] dark:bg-neutral-800 dark:text-neutral-200"
                   >
                     <Sorting05Icon size={16} strokeWidth={2} />
                     <span>{t.sortLabels[selectedSort.labelKey]}</span>
-                    <ArrowDown01Icon size={14} strokeWidth={2} className={`transition-transform ${isSortOpen ? "rotate-180" : ""}`} />
+                    <ArrowDown01Icon
+                      size={14}
+                      strokeWidth={2}
+                      className={`transition-transform ${isSortOpen ? "rotate-180" : ""}`}
+                    />
                   </button>
 
                   {isSortOpen && (
@@ -208,7 +265,11 @@ const NewsPage = () => {
                             setIsSortOpen(false);
                             setCurrentPage(1);
                           }}
-                          className={`w-full px-4 py-2 text-start text-xs font-semibold ${selectedSort.id === sort.id ? "bg-[#0CBDE2]/10 text-[#0CBDE2]" : "text-gray-600 dark:text-neutral-300"}`}
+                          className={`w-full px-4 py-2 text-start text-xs font-semibold ${
+                            selectedSort.id === sort.id
+                              ? "bg-[#0CBDE2]/10 text-[#0CBDE2]"
+                              : "text-gray-600 dark:text-neutral-300"
+                          }`}
                         >
                           {t.sortLabels[sort.labelKey]}
                         </button>
@@ -229,41 +290,89 @@ const NewsPage = () => {
             </div>
 
             {loading ? (
-              <div className="py-24 text-center text-xs font-medium text-gray-400">{t.loading}</div>
+              <div className="py-24 text-center text-xs font-medium text-gray-400">
+                {t.loading}
+              </div>
             ) : paginatedNews.length > 0 ? (
               <>
-                <div className={isGridView ? "grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3" : "flex flex-col gap-4"}>
+                <div
+                  className={
+                    isGridView
+                      ? "grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3"
+                      : "flex flex-col gap-4"
+                  }
+                >
                   {paginatedNews.map((item) => {
                     const id = item.id;
+
                     return (
-                      <div key={id} onClick={() => id && navigate(`/news/${id}`)} className="cursor-pointer">
-                        {isGridView ? <NewsGridCard news={item} /> : <NewsListCard news={item} />}
+                      <div
+                        key={id}
+                        onClick={() => id && navigate(`/news/${id}`)}
+                        className="cursor-pointer"
+                      >
+                        {isGridView ? (
+                          <NewsGridCard news={item} />
+                        ) : (
+                          <NewsListCard news={item} />
+                        )}
                       </div>
                     );
                   })}
                 </div>
 
                 {totalPages > 1 && (
-                  <div className="mt-10 flex items-center justify-center gap-2">
-                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                      <button
-                        key={p}
-                        type="button"
-                        onClick={() => {
-                          setCurrentPage(p);
-                          window.scrollTo({ top: 0, behavior: "smooth" });
-                        }}
-                        className={`h-9 w-9 rounded-xl text-xs font-bold ${p === safePage ? "bg-[#0CBDE2] text-white" : "bg-white text-gray-600 dark:bg-[#212121] dark:text-neutral-300"}`}
-                      >
-                        {formatNum(p)}
-                      </button>
-                    ))}
-                  </div>
+                  <nav
+                    className="mt-10 flex items-center justify-center gap-2"
+                    dir="ltr"
+                    aria-label="Pagination"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => goToPage(safePage - 1)}
+                      disabled={safePage <= 1}
+                      aria-label="Previous page"
+                      className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0CBDE2] text-lg font-bold text-white transition-colors hover:bg-[#0aa9c9] disabled:cursor-not-allowed disabled:bg-[#0CBDE2]/30 dark:disabled:bg-[#0CBDE2]/20"
+                    >
+                      ←
+                    </button>
+
+                    <div className="flex items-center gap-1.5">
+                      {pageNumbers.map((pageNumber) => (
+                        <button
+                          key={pageNumber}
+                          type="button"
+                          onClick={() => goToPage(pageNumber)}
+                          aria-current={pageNumber === safePage ? "page" : undefined}
+                          aria-label={`Page ${pageNumber}`}
+                          className={`h-9 w-9 rounded-xl text-xs font-bold transition-colors ${
+                            pageNumber === safePage
+                              ? "bg-[#0CBDE2] text-white shadow-sm"
+                              : "border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-neutral-800 dark:bg-[#212121] dark:text-neutral-300 dark:hover:bg-neutral-800"
+                          }`}
+                        >
+                          {formatNum(pageNumber)}
+                        </button>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => goToPage(safePage + 1)}
+                      disabled={safePage >= totalPages}
+                      aria-label="Next page"
+                      className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0CBDE2] text-lg font-bold text-white transition-colors hover:bg-[#0aa9c9] disabled:cursor-not-allowed disabled:bg-[#0CBDE2]/30 dark:disabled:bg-[#0CBDE2]/20"
+                    >
+                      →
+                    </button>
+                  </nav>
                 )}
               </>
             ) : (
               <div className="my-6 rounded-3xl border border-gray-100 bg-white p-12 text-center shadow-sm dark:border-neutral-800 dark:bg-[#212121]">
-                <h3 className="mb-1 text-sm font-bold text-gray-800 dark:text-white">{t.notFoundTitle}</h3>
+                <h3 className="mb-1 text-sm font-bold text-gray-800 dark:text-white">
+                  {t.notFoundTitle}
+                </h3>
                 <p className="mb-4 text-xs text-gray-400">{t.notFoundDesc}</p>
                 <button
                   type="button"
@@ -271,6 +380,7 @@ const NewsPage = () => {
                     setSelectedCategories([]);
                     setSelectedSort(SORT_OPTIONS[0]);
                     setSearchQuery("");
+                    setDebouncedSearch("");
                     setCurrentPage(1);
                   }}
                   className="rounded-xl bg-[#0CBDE2]/10 px-4 py-2 text-xs font-bold text-[#0CBDE2]"

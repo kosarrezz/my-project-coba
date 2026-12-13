@@ -1,3 +1,4 @@
+
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
@@ -41,7 +42,6 @@ const Dashboard = () => {
   const [coursesCount, setCoursesCount] = useState(0);
   const [reserveCount, setReserveCount] = useState(0);
   const [favNewsCount, setFavNewsCount] = useState(0);
-
   const [topCourses, setTopCourses] = useState([]);
   const [reservedCourseIds, setReservedCourseIds] = useState(new Set());
   const [paidCourseIds, setPaidCourseIds] = useState(new Set());
@@ -69,11 +69,18 @@ const Dashboard = () => {
         }
 
         let paidIds = new Set();
+
         if (coursesRes.status === "fulfilled" && coursesRes.value?.data) {
           const data = coursesRes.value.data;
           const list = data?.listOfMyCourses ?? (Array.isArray(data) ? data : []);
-          const paidCourses = list.filter((item) => item.paymentStatus === "پرداخت شده");
-          paidIds = new Set(paidCourses.map((c) => c.courseId).filter(Boolean));
+          const paidCourses = list.filter(
+            (item) => item.paymentStatus === "پرداخت شده"
+          );
+
+          paidIds = new Set(
+            paidCourses.map((course) => course.courseId).filter(Boolean)
+          );
+
           setPaidCourseIds(paidIds);
           setCoursesCount(paidCourses.length);
         }
@@ -82,10 +89,17 @@ const Dashboard = () => {
           const list = Array.isArray(reserveRes.value.data)
             ? reserveRes.value.data
             : [];
-          const reserveIds = new Set(list.map((r) => r.courseId).filter(Boolean));
+
+          const reserveIds = new Set(
+            list.map((item) => item.courseId).filter(Boolean)
+          );
+
           setReservedCourseIds(reserveIds);
 
-          const activeReserves = list.filter((r) => !paidIds.has(r.courseId));
+          const activeReserves = list.filter(
+            (item) => !paidIds.has(item.courseId)
+          );
+
           setReserveCount(activeReserves.length);
         }
 
@@ -98,6 +112,7 @@ const Dashboard = () => {
           const coursesData = Array.isArray(topCoursesRes.value)
             ? topCoursesRes.value
             : topCoursesRes.value?.data ?? [];
+
           setTopCourses(coursesData);
         }
       } finally {
@@ -112,18 +127,20 @@ const Dashboard = () => {
     profile?.fName && profile?.lName
       ? `${profile.fName} ${profile.lName}`
       : profile?.user?.fName && profile?.user?.lName
-      ? `${profile.user.fName} ${profile.user.lName}`
-      : t.defaultUser;
+        ? `${profile.user.fName} ${profile.user.lName}`
+        : t.defaultUser;
 
   const profileCompletion = Number(profile?.profileValue) || 100;
 
   const handleStartLearning = async (courseId) => {
     try {
       setReservingId(courseId);
+
       await apiClient.post("/CourseReserve/ReserveAdd", { courseId });
+
       toast.success(t.reserveSuccess);
-      setReservedCourseIds((prev) => new Set(prev).add(courseId));
-      setReserveCount((prev) => prev + 1);
+      setReservedCourseIds((previous) => new Set(previous).add(courseId));
+      setReserveCount((previous) => previous + 1);
     } catch {
       toast.error(t.reserveError);
     } finally {
@@ -178,10 +195,12 @@ const Dashboard = () => {
               {t.bannerSubtitle}
             </p>
           </div>
+
           <div className="mt-6 flex items-center justify-between">
             <span className="rounded-xl bg-white/20 px-3 py-1 text-xs font-semibold backdrop-blur-md">
               {t.studentPanelBadge}
             </span>
+
             <div className="flex size-14 items-center justify-center rounded-2xl border border-white/20 bg-white/10 backdrop-blur-md">
               <HugeiconsIcon icon={UserIcon} size={28} className="text-white" />
             </div>
@@ -192,6 +211,7 @@ const Dashboard = () => {
           <h3 className="text-base font-bold text-gray-800 transition-colors dark:text-gray-100">
             {t.profileCompleted}
           </h3>
+
           <div className="relative my-4 flex size-28 items-center justify-center">
             <svg className="size-full -rotate-90" viewBox="0 0 100 100">
               <circle
@@ -216,10 +236,12 @@ const Dashboard = () => {
                 className="transition-all duration-700 ease-out"
               />
             </svg>
+
             <span className="absolute text-2xl font-black text-[#0CBDE2]">
               {profileCompletion.toLocaleString(dateLocale)}%
             </span>
           </div>
+
           <p className="text-xs font-medium text-gray-500 transition-colors dark:text-gray-400">
             {t.accountStatus}
           </p>
@@ -273,7 +295,9 @@ const Dashboard = () => {
           role="button"
           tabIndex={0}
           onClick={() => navigate("/panel/my-activities")}
-          onKeyDown={(e) => e.key === "Enter" && navigate("/panel/my-activities")}
+          onKeyDown={(event) =>
+            event.key === "Enter" && navigate("/panel/my-activities")
+          }
           className="group flex cursor-pointer items-center justify-between rounded-3xl border border-gray-200 bg-white p-5 shadow-sm transition-all hover:border-[#0CBDE2]/60 hover:shadow-md dark:border-[#333] dark:bg-[#232323]"
         >
           <div className="flex items-center gap-4">
@@ -289,11 +313,57 @@ const Dashboard = () => {
               </h4>
             </div>
           </div>
+
           <div className="flex size-8 items-center justify-center rounded-full bg-gray-100 text-gray-400 transition-all group-hover:translate-x-0 rtl:group-hover:-translate-x-1 ltr:group-hover:translate-x-1 group-hover:bg-[#0CBDE2] group-hover:text-white dark:bg-[#323232]">
-            <HugeiconsIcon icon={isRtl ? ArrowLeft02Icon : ArrowRight02Icon} size={16} />
+            <HugeiconsIcon
+              icon={isRtl ? ArrowLeft02Icon : ArrowRight02Icon}
+              size={16}
+            />
           </div>
         </div>
       </div>
+
+      <button
+        type="button"
+        onClick={() => navigate("/panel/my-backpack")}
+        className="group flex w-full items-center justify-between gap-4 rounded-3xl border border-gray-200 bg-white p-5 text-start shadow-sm transition-all hover:border-[#0CBDE2]/60 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0CBDE2] dark:border-[#333] dark:bg-[#232323]"
+      >
+        <div className="flex items-center gap-4">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#0CBDE2]/10 text-[#0CBDE2]">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="size-6"
+              aria-hidden="true"
+            >
+              <path d="M7 7V5.5A2.5 2.5 0 0 1 9.5 3h5A2.5 2.5 0 0 1 17 5.5V7" />
+              <rect x="4" y="7" width="16" height="14" rx="3" />
+              <path d="M4 12h16M9 12v2m6-2v2" />
+              <path d="M9 3v2m6-2v2" />
+            </svg>
+          </div>
+
+          <div>
+            <h3 className="font-bold text-gray-800 transition-colors group-hover:text-[#0CBDE2] dark:text-gray-100">
+              {t.backpackTitle}
+            </h3>
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+              {t.backpackDescription}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-400 transition-all group-hover:bg-[#0CBDE2] group-hover:text-white dark:bg-[#323232]">
+          <HugeiconsIcon
+            icon={isRtl ? ArrowLeft02Icon : ArrowRight02Icon}
+            size={16}
+          />
+        </div>
+      </button>
 
       <div className="grid grid-cols-1 items-center gap-6 rounded-3xl border border-gray-200 bg-white p-6 shadow-sm transition-colors dark:border-[#333] dark:bg-[#232323] md:grid-cols-3">
         <div>
@@ -315,7 +385,7 @@ const Dashboard = () => {
               type="text"
               placeholder={t.searchCoursePlaceholder}
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(event) => setSearchQuery(event.target.value)}
               className="w-full rounded-2xl border border-gray-200 bg-gray-100 py-2.5 pe-4 ps-11 text-xs font-medium text-gray-800 placeholder-gray-400 outline-none transition-colors focus-visible:border-[#0CBDE2] focus-visible:ring-2 focus-visible:ring-[#0CBDE2]/30 dark:border-transparent dark:bg-[#323232] dark:text-gray-100 dark:placeholder-gray-400"
             />
           </div>
@@ -333,7 +403,7 @@ const Dashboard = () => {
             type="text"
             placeholder={t.teacherPlaceholder}
             value={teacherQuery}
-            onChange={(e) => setTeacherQuery(e.target.value)}
+            onChange={(event) => setTeacherQuery(event.target.value)}
             className="w-full rounded-2xl border border-gray-200 bg-gray-100 px-4 py-2.5 text-xs font-medium text-gray-800 placeholder-gray-400 outline-none transition-colors focus-visible:border-[#0CBDE2] focus-visible:ring-2 focus-visible:ring-[#0CBDE2]/30 dark:border-transparent dark:bg-[#323232] dark:text-gray-100 dark:placeholder-gray-400"
           />
         </div>
@@ -352,7 +422,7 @@ const Dashboard = () => {
             max={MAX_PRICE}
             step={STEP_PRICE}
             value={priceRange}
-            onChange={(e) => setPriceRange(Number(e.target.value))}
+            onChange={(event) => setPriceRange(Number(event.target.value))}
             className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-gray-200 accent-[#0CBDE2] dark:bg-[#383838]"
           />
         </div>
@@ -368,18 +438,10 @@ const Dashboard = () => {
             <table className="w-full border-collapse text-start text-xs">
               <thead>
                 <tr className="border-b border-gray-200 text-gray-500 dark:border-[#383838] dark:text-gray-400">
-                  <th className="px-5 py-3.5 text-start font-medium">
-                    {t.colCourseName}
-                  </th>
-                  <th className="px-5 py-3.5 text-start font-medium">
-                    {t.colTeacher}
-                  </th>
-                  <th className="px-5 py-3.5 text-start font-medium">
-                    {t.colPrice}
-                  </th>
-                  <th className="px-5 py-3.5 text-center font-medium">
-                    {t.colActions}
-                  </th>
+                  <th className="px-5 py-3.5 text-start font-medium">{t.colCourseName}</th>
+                  <th className="px-5 py-3.5 text-start font-medium">{t.colTeacher}</th>
+                  <th className="px-5 py-3.5 text-start font-medium">{t.colPrice}</th>
+                  <th className="px-5 py-3.5 text-center font-medium">{t.colActions}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-[#383838]/60">
@@ -414,11 +476,7 @@ const Dashboard = () => {
                               onClick={() => navigate("/panel/my-courses")}
                               className="flex items-center gap-1.5 rounded-2xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                             >
-                              <HugeiconsIcon
-                                icon={Tick02Icon}
-                                size={15}
-                                aria-hidden="true"
-                              />
+                              <HugeiconsIcon icon={Tick02Icon} size={15} aria-hidden="true" />
                               {t.purchased}
                             </button>
                           ) : isReserved ? (
@@ -427,11 +485,7 @@ const Dashboard = () => {
                               onClick={() => navigate("/panel/my-reserves")}
                               className="flex items-center gap-1.5 rounded-2xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                             >
-                              <HugeiconsIcon
-                                icon={Tick02Icon}
-                                size={15}
-                                aria-hidden="true"
-                              />
+                              <HugeiconsIcon icon={Tick02Icon} size={15} aria-hidden="true" />
                               {t.reserved}
                             </button>
                           ) : (
@@ -442,11 +496,10 @@ const Dashboard = () => {
                               className="flex items-center gap-1.5 rounded-2xl bg-[#0CBDE2] px-3.5 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0CBDE2] disabled:opacity-50"
                             >
                               <HugeiconsIcon icon={PlayIcon} size={15} />
-                              {isCurrentReserving
-                                ? t.reserving
-                                : t.startLearning}
+                              {isCurrentReserving ? t.reserving : t.startLearning}
                             </button>
                           )}
+
                           <button
                             type="button"
                             aria-label={t.viewCourseAria}

@@ -1,17 +1,20 @@
+
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   StarIcon,
   TeacherIcon,
   UserGroupIcon,
+  GitCompareIcon,
 } from "@hugeicons/core-free-icons";
 import { BASE_URL } from "../../api/interceptor/apiClient";
 import defaultPic from "../../assets/images/CoBaCoursPIC.jpg";
 import { useLanguage } from "../../context/LanguageContext";
 import { CoursesCardTranslation } from "../../constants/CoursesTranslation/CoursesCardTranslations";
 
-const CoursesGridCard = ({ course }) => {
+const CoursesGridCard = ({ course, isSelected, onToggleCompare }) => {
+  const navigate = useNavigate();
   const { language = "fa" } = useLanguage();
   const [loadedImage, setLoadedImage] = useState(null);
 
@@ -48,11 +51,37 @@ const CoursesGridCard = ({ course }) => {
 
   const price = formatPrice(course.cost);
 
+  const compareAriaLabel = isSelected
+    ? language === "fa"
+      ? "حذف از مقایسه"
+      : language === "ar"
+        ? "إزالة من المقارنة"
+        : "Remove from comparison"
+    : language === "fa"
+      ? "افزودن به مقایسه"
+      : language === "ar"
+        ? "إضافة إلى المقارنة"
+        : "Add to comparison";
+
+  const handleCompare = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    onToggleCompare(course);
+  };
+
   return (
-    <Link
-      to={`/courses/${course.courseId}`}
+    <div
+      role="link"
+      tabIndex={0}
+      onClick={() => navigate(`/courses/${course.courseId}`)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          navigate(`/courses/${course.courseId}`);
+        }
+      }}
       dir={isRtl ? "rtl" : "ltr"}
-      className="group flex h-full flex-col overflow-hidden rounded-[32px] border border-gray-100 bg-[#F8F9FA] shadow-[0_4px_20px_rgba(0,0,0,0.04)] transition-all duration-300 hover:-translate-y-1 hover:shadow-lg dark:border-gray-800 dark:bg-[#212121]"
+      className="group flex h-full cursor-pointer flex-col overflow-hidden rounded-[32px] border border-gray-100 bg-[#F8F9FA] shadow-[0_4px_20px_rgba(0,0,0,0.04)] transition-all duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0CBDE2] dark:border-gray-800 dark:bg-[#212121]"
     >
       <div className="relative h-[190px] w-full shrink-0 overflow-hidden bg-gray-100 dark:bg-gray-800">
         <img
@@ -74,6 +103,22 @@ const CoursesGridCard = ({ course }) => {
             }`}
           />
         )}
+
+        <button
+          type="button"
+          onClick={handleCompare}
+          onKeyDown={(event) => event.stopPropagation()}
+          aria-pressed={Boolean(isSelected)}
+          aria-label={compareAriaLabel}
+          title={compareAriaLabel}
+          className={`absolute right-3 top-3 z-20 flex size-10 items-center justify-center rounded-xl shadow-md transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0CBDE2] focus-visible:ring-offset-2 ${
+            isSelected
+              ? "bg-[#0CBDE2] text-white"
+              : "bg-white text-gray-700 hover:bg-[#E6F7FA] dark:bg-[#212121] dark:text-white"
+          }`}
+        >
+          <HugeiconsIcon icon={GitCompareIcon} size={20} />
+        </button>
       </div>
 
       <div className="relative z-20 -mt-9 flex flex-1 flex-col justify-between rounded-[30px] bg-white p-5 pt-6 shadow-sm dark:bg-[#212121]">
@@ -146,7 +191,7 @@ const CoursesGridCard = ({ course }) => {
           )}
         </div>
       </div>
-    </Link>
+    </div>
   );
 };
 

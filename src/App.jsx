@@ -12,6 +12,7 @@ import FavCourses from "./pages/panel/FavCourses";
 import MyActivities from "./pages/panel/MyActivities/MyActivities";
 import FavArticles from "./pages/panel/FavArticles";
 import Profile from "./pages/panel/profile/Profile";
+import MyBackpack from "./pages/panel/MyBackpack";
 import Home from "./pages/Home";
 import CoursesPage from "./pages/CoursesPage";
 import CourseDetailPage from "./pages/CourseDetailPage";
@@ -23,15 +24,17 @@ import ContactUsPage from "./pages/ContactUsPage";
 import LoginForm from "./components/Auth/LoginForm";
 import RegisterForm from "./components/Auth/RegisterForm";
 import ResetPassword from "./components/Auth/ResetPassword/ResetPassword";
+import BudgetBuilder from "./pages/BudgetBuilder";
+import QuizPage from "./pages/QuizPage";
 import { Toaster } from "react-hot-toast";
 import AIChatWidget from "./components/AIChatWidget/AIChatWidget";
-import QuizPage from "./pages/QuizPage";
 
 export default function App() {
   return (
     <ThemeProvider>
       <ScrollToTop />
       <Toaster />
+
       <Routes>
         <Route element={<MainLayout />}>
           <Route path="/" element={<Home />} />
@@ -43,6 +46,7 @@ export default function App() {
           <Route path="/news/:newsId" element={<NewsDetailPage />} />
           <Route path="/contact" element={<ContactUsPage />} />
           <Route path="/quiz" element={<QuizPage />} />
+          <Route path="/budget-builder" element={<BudgetBuilder />} />
         </Route>
 
         <Route element={<AuthLayout />}>
@@ -61,16 +65,16 @@ export default function App() {
           <Route path="my-courses" element={<MyCourses />} />
           <Route path="my-reserves" element={<MyReserve />} />
           <Route path="payment/:reserveId" element={<Payment />} />
-
           <Route path="fav-courses" element={<FavCourses />} />
           <Route path="fav-articles" element={<FavArticles />} />
           <Route path="my-activities" element={<MyActivities />} />
-
           <Route path="profile" element={<Profile />} />
+          <Route path="my-backpack" element={<MyBackpack />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+
       <AIChatWidget />
     </ThemeProvider>
   );

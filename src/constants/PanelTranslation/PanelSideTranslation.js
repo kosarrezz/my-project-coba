@@ -12,6 +12,8 @@ export const PanelSideTranslation = {
     modalDesc: "آیا مطمئن هستید که می‌خواهید از حساب کاربری خود خارج شوید؟",
     modalConfirm: "بله، خارج شو",
     modalCancel: "انصراف",
+    myBackpack: "کوله‌پشتی من",
+
   },
   en: {
     dashboard: "Dashboard",
@@ -26,6 +28,8 @@ export const PanelSideTranslation = {
     modalDesc: "Are you sure you want to log out of your account?",
     modalConfirm: "Yes, Log Out",
     modalCancel: "Cancel",
+    myBackpack: "My Backpack",
+
   },
   ar: {
     dashboard: "لوحة التحكم",
@@ -40,5 +44,6 @@ export const PanelSideTranslation = {
     modalDesc: "هل أنت متأكد من رغبتك في تسجيل الخروج من حسابك؟",
     modalConfirm: "نعم، تسجيل الخروج",
     modalCancel: "إلغاء",
+    myBackpack: "حقيبتي التعليمية",
   },
 };

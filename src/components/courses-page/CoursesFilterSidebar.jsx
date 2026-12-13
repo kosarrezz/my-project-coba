@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -15,6 +16,13 @@ const MIN_PRICE = 0;
 const MAX_PRICE = 10000000;
 const STEP = 10000;
 const VISIBLE_COUNT = 3;
+
+const getArray = (response) => {
+  if (Array.isArray(response)) return response;
+  if (Array.isArray(response?.data)) return response.data;
+  if (Array.isArray(response?.result)) return response.result;
+  return [];
+};
 
 const CoursesFilterSidebar = ({
   onSelectCategory,
@@ -53,17 +61,13 @@ const CoursesFilterSidebar = ({
   useEffect(() => {
     const loadFilters = async () => {
       try {
-        const [techRes, teacherRes] = await Promise.all([
+        const [techResponse, teacherResponse] = await Promise.all([
           getTechnologies(),
           getTeachers(),
         ]);
 
-        setTechnologies(
-          Array.isArray(techRes) ? techRes : techRes?.data || [],
-        );
-        setTeachers(
-          Array.isArray(teacherRes) ? teacherRes : teacherRes?.data || [],
-        );
+        setTechnologies(getArray(techResponse));
+        setTeachers(getArray(teacherResponse));
       } catch (error) {
         console.error(error);
       } finally {
@@ -81,7 +85,10 @@ const CoursesFilterSidebar = ({
       if (!trackRef.current) return;
 
       const rect = trackRef.current.getBoundingClientRect();
-      const clientX = event.touches ? event.touches[0].clientX : event.clientX;
+      const clientX = event.touches
+        ? event.touches[0].clientX
+        : event.clientX;
+
       const offset = isRtl ? rect.right - clientX : clientX - rect.left;
       const ratio = Math.max(0, Math.min(1, offset / rect.width));
       const value = Math.round((ratio * MAX_PRICE) / STEP) * STEP;
@@ -108,39 +115,46 @@ const CoursesFilterSidebar = ({
     };
   }, [activeThumb, isRtl, maxPrice, minPrice, setMaxPrice, setMinPrice]);
 
-  const filteredTechs = useMemo(
-    () =>
-      technologies.filter((item) =>
-        (item?.techName || item?.name || "")
-          .toLowerCase()
-          .includes(techSearch.trim().toLowerCase()),
-      ),
-    [technologies, techSearch],
-  );
+  const filteredTechs = useMemo(() => {
+    const query = techSearch.trim().toLowerCase();
 
-  const filteredTeachers = useMemo(
-    () =>
-      teachers.filter((item) =>
-        (item?.fullName || item?.teacherName || "")
-          .toLowerCase()
-          .includes(teacherSearch.trim().toLowerCase()),
-      ),
-    [teachers, teacherSearch],
-  );
+    return technologies.filter((item) => {
+      const name = String(item?.techName ?? item?.name ?? "");
+      return name.toLowerCase().includes(query);
+    });
+  }, [technologies, techSearch]);
+
+  const filteredTeachers = useMemo(() => {
+    const query = teacherSearch.trim().toLowerCase();
+
+    return teachers.filter((item) => {
+      const name = String(item?.fullName ?? item?.teacherName ?? "");
+      return name.toLowerCase().includes(query);
+    });
+  }, [teachers, teacherSearch]);
 
   const minPercent = ((minPrice - MIN_PRICE) / MAX_PRICE) * 100;
   const maxPercent = ((maxPrice - MIN_PRICE) / MAX_PRICE) * 100;
 
-  const toggleSection = (section) =>
+  const noResultsText =
+    language === "fa"
+      ? "موردی پیدا نشد"
+      : language === "ar"
+        ? "لم يتم العثور على نتائج"
+        : "No results found";
+
+  const toggleSection = (section) => {
     setOpenSections((current) => ({
       ...current,
       [section]: !current[section],
     }));
+  };
 
   const renderSectionTitle = (title, section) => (
     <button
       type="button"
       onClick={() => toggleSection(section)}
+      aria-expanded={openSections[section]}
       className="flex w-full items-center justify-between text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0CBDE2]"
     >
       <span className="text-sm font-bold text-gray-700 dark:text-gray-200">
@@ -149,7 +163,7 @@ const CoursesFilterSidebar = ({
       <HugeiconsIcon
         icon={ArrowDown01Icon}
         size={16}
-        className={`text-gray-400 dark:text-gray-300 transition-transform ${
+        className={`text-gray-400 transition-transform dark:text-gray-300 ${
           openSections[section] ? "rotate-180" : ""
         }`}
       />
@@ -174,10 +188,25 @@ const CoursesFilterSidebar = ({
     </span>
   );
 
-  const renderItems = (items, showAll, setShowAll, renderItem) => (
+  const renderItems = (
+    items,
+    showAll,
+    setShowAll,
+    renderItem,
+    searchActive = false
+  ) => (
     <>
-      {items.slice(0, showAll ? items.length : VISIBLE_COUNT).map(renderItem)}
-      {items.length > VISIBLE_COUNT && (
+      {items.length > 0 ? (
+        items
+          .slice(0, showAll || searchActive ? items.length : VISIBLE_COUNT)
+          .map(renderItem)
+      ) : (
+        <p className="py-2 text-xs text-gray-400 dark:text-neutral-500">
+          {noResultsText}
+        </p>
+      )}
+
+      {!searchActive && items.length > VISIBLE_COUNT && (
         <button
           type="button"
           onClick={() => setShowAll((value) => !value)}
@@ -215,6 +244,7 @@ const CoursesFilterSidebar = ({
           aria-hidden="true"
         />
         <input
+          type="search"
           value={techSearch}
           onChange={(event) => setTechSearch(event.target.value)}
           placeholder={t.searchTech}
@@ -224,6 +254,7 @@ const CoursesFilterSidebar = ({
 
       <section className="mb-5 border-b border-gray-200 pb-5 dark:border-[#383838]">
         {renderSectionTitle(t.categories, "tech")}
+
         {openSections.tech &&
           (loading ? (
             <p className="py-2 text-center text-xs text-gray-400 dark:text-neutral-500">
@@ -231,63 +262,86 @@ const CoursesFilterSidebar = ({
             </p>
           ) : (
             <div className="mt-3 space-y-2">
-              {renderItems(filteredTechs, showAllTechs, setShowAllTechs, (tech) => {
-                const name = tech?.techName || tech?.name || "";
-                const id = String(tech?.id || tech?.techId || "");
-                const key = name || id;
-                const checked =
-                  selectedCategories.includes(key) ||
-                  (id && selectedCategories.includes(id));
+              {renderItems(
+                filteredTechs,
+                showAllTechs,
+                setShowAllTechs,
+                (tech) => {
+                  const name = String(tech?.techName ?? tech?.name ?? "");
+                  const id = String(tech?.id ?? tech?.techId ?? "");
+                  const key = name || id;
 
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    role="checkbox"
-                    aria-checked={checked}
-                    onClick={() => onSelectCategory?.(key)}
-                    className="group flex w-full items-center gap-2.5 rounded-lg py-1 text-xs text-gray-700 transition-colors hover:text-[#0CBDE2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0CBDE2] dark:text-gray-200"
-                  >
-                    {renderCheckbox(checked)}
-                    <span className="select-none font-medium group-hover:text-[#0CBDE2]">{name}</span>
-                  </button>
-                );
-              })}
+                  const checked =
+                    selectedCategories.includes(key) ||
+                    (id && selectedCategories.includes(id));
+
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      role="checkbox"
+                      aria-checked={Boolean(checked)}
+                      onClick={() => onSelectCategory?.(key)}
+                      className="group flex w-full items-center gap-2.5 rounded-lg py-1 text-xs text-gray-700 transition-colors hover:text-[#0CBDE2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0CBDE2] dark:text-gray-200"
+                    >
+                      {renderCheckbox(checked)}
+                      <span className="select-none font-medium group-hover:text-[#0CBDE2]">
+                        {name}
+                      </span>
+                    </button>
+                  );
+                },
+                Boolean(techSearch.trim())
+              )}
             </div>
           ))}
       </section>
 
       <section className="mb-5 border-b border-gray-200 pb-5 dark:border-[#383838]">
         {renderSectionTitle(t.price, "price")}
+
         {openSections.price && (
           <div className="mt-3">
-            <div className="relative mx-2 my-4 h-1.5 rounded-full bg-gray-200 dark:bg-[#383838]" ref={trackRef}>
+            <div
+              className="relative mx-2 my-4 h-1.5 rounded-full bg-gray-200 dark:bg-[#383838]"
+              ref={trackRef}
+            >
               <div
                 className="absolute inset-y-0 rounded-full bg-[#0CBDE2]"
                 style={
                   isRtl
-                    ? { right: `${minPercent}%`, left: `${100 - maxPercent}%` }
-                    : { left: `${minPercent}%`, right: `${100 - maxPercent}%` }
+                    ? {
+                        right: `${minPercent}%`,
+                        left: `${100 - maxPercent}%`,
+                      }
+                    : {
+                        left: `${minPercent}%`,
+                        right: `${100 - maxPercent}%`,
+                      }
                 }
               />
-              {[["min", minPercent], ["max", maxPercent]].map(([thumb, percent]) => (
-                <button
-                  key={thumb}
-                  type="button"
-                  aria-label={thumb === "min" ? t.from : t.to}
-                  onMouseDown={() => setActiveThumb(thumb)}
-                  onTouchStart={() => setActiveThumb(thumb)}
-                  style={{
-                    [isRtl ? "right" : "left"]: `calc(${percent}% - 8px)`,
-                  }}
-                  className="absolute -top-1.5 size-4 cursor-grab rounded-full border-2 border-white bg-[#0CBDE2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0CBDE2] dark:border-[#232323]"
-                />
-              ))}
+
+              {[["min", minPercent], ["max", maxPercent]].map(
+                ([thumb, percent]) => (
+                  <button
+                    key={thumb}
+                    type="button"
+                    aria-label={thumb === "min" ? t.from : t.to}
+                    onMouseDown={() => setActiveThumb(thumb)}
+                    onTouchStart={() => setActiveThumb(thumb)}
+                    style={{
+                      [isRtl ? "right" : "left"]: `calc(${percent}% - 8px)`,
+                    }}
+                    className="absolute -top-1.5 size-4 cursor-grab rounded-full border-2 border-white bg-[#0CBDE2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0CBDE2] dark:border-[#232323]"
+                  />
+                )
+              )}
             </div>
 
             <p className="mb-4 text-center text-xs font-medium text-gray-700 dark:text-gray-200">
-              {t.from} {minPrice.toLocaleString(isRtl ? "fa-IR" : "en-US")} {t.to}{" "}
-              {maxPrice.toLocaleString(isRtl ? "fa-IR" : "en-US")} {t.toman}
+              {t.from} {minPrice.toLocaleString(isRtl ? "fa-IR" : "en-US")}{" "}
+              {t.to} {maxPrice.toLocaleString(isRtl ? "fa-IR" : "en-US")}{" "}
+              {t.toman}
             </p>
 
             <div className="flex items-center justify-between text-xs text-gray-700 dark:text-gray-200">
@@ -297,6 +351,7 @@ const CoursesFilterSidebar = ({
                 { id: "free", label: t.free },
               ].map(({ id, label }) => {
                 const checked = selectedPriceType === id;
+
                 return (
                   <button
                     key={id}
@@ -318,6 +373,7 @@ const CoursesFilterSidebar = ({
 
       <section>
         {renderSectionTitle(t.teachers, "teacher")}
+
         {openSections.teacher && (
           <div className="mt-3">
             <div className="relative mb-3">
@@ -328,6 +384,7 @@ const CoursesFilterSidebar = ({
                 aria-hidden="true"
               />
               <input
+                type="search"
                 value={teacherSearch}
                 onChange={(event) => setTeacherSearch(event.target.value)}
                 placeholder={t.searchTeacher}
@@ -346,8 +403,11 @@ const CoursesFilterSidebar = ({
                   showAllTeachers,
                   setShowAllTeachers,
                   (teacher) => {
-                    const id = String(teacher?.teacherId || teacher?.id || "");
-                    const name = teacher?.fullName || teacher?.teacherName || "";
+                    const id = String(teacher?.teacherId ?? teacher?.id ?? "");
+                    const name = String(
+                      teacher?.fullName ?? teacher?.teacherName ?? ""
+                    );
+
                     const checked =
                       String(selectedTeacher) === id ||
                       String(selectedTeacher) === name;
@@ -364,10 +424,13 @@ const CoursesFilterSidebar = ({
                         className="group flex w-full items-center gap-2.5 rounded-lg py-1 text-xs text-gray-700 transition-colors hover:text-[#0CBDE2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0CBDE2] dark:text-gray-200"
                       >
                         {renderCheckbox(checked)}
-                        <span className="select-none font-medium group-hover:text-[#0CBDE2]">{name}</span>
+                        <span className="select-none font-medium group-hover:text-[#0CBDE2]">
+                          {name}
+                        </span>
                       </button>
                     );
                   },
+                  Boolean(teacherSearch.trim())
                 )}
               </div>
             )}

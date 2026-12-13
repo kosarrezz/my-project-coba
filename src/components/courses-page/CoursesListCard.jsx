@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -6,13 +7,14 @@ import {
   TeacherIcon,
   UserGroupIcon,
   BookOpen01Icon,
+  GitCompareIcon,
 } from "@hugeicons/core-free-icons";
 import { BASE_URL } from "../../api/interceptor/apiClient";
 import defaultPic from "../../assets/images/CoBaCoursPIC.jpg";
 import { useLanguage } from "../../context/LanguageContext";
 import { CoursesCardTranslation } from "../../constants/CoursesTranslation/CoursesCardTranslations";
 
-const CoursesListCard = ({ course }) => {
+const CoursesListCard = ({ course, isSelected, onToggleCompare }) => {
   const { language = "fa" } = useLanguage();
   const [isImageLoaded, setIsImageLoaded] = useState(false);
 
@@ -37,7 +39,7 @@ const CoursesListCard = ({ course }) => {
 
   const rating = Math.min(
     5,
-    Math.max(0, Number(course?.courseRate ?? course?.rating ?? 5)),
+    Math.max(0, Number(course?.courseRate ?? course?.rating ?? 5))
   );
 
   const formatNumber = (value) => {
@@ -56,6 +58,24 @@ const CoursesListCard = ({ course }) => {
     if (!courseId) event.preventDefault();
   };
 
+  const compareAriaLabel = isSelected
+    ? language === "fa"
+      ? "حذف از مقایسه"
+      : language === "ar"
+        ? "إزالة من المقارنة"
+        : "Remove from comparison"
+    : language === "fa"
+      ? "افزودن به مقایسه"
+      : language === "ar"
+        ? "إضافة إلى المقارنة"
+        : "Add to comparison";
+
+  const handleCompare = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    onToggleCompare(course);
+  };
+
   return (
     <div
       dir={isRtl ? "rtl" : "ltr"}
@@ -67,7 +87,7 @@ const CoursesListCard = ({ course }) => {
         to={courseLink}
         onClick={preventInvalidNavigation}
         aria-label={courseTitle}
-        className="group relative flex h-[190px] w-[260px] max-w-full shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-2xl bg-gray-100 dark:bg-gray-800 md:h-[210px] md:w-[280px]"
+        className="group relative flex h-[190px] w-[260px] max-w-full shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-2xl bg-gray-100 dark:bg-gray-800"
       >
         <img
           src={defaultPic}
@@ -93,15 +113,32 @@ const CoursesListCard = ({ course }) => {
 
       <div className="flex w-full flex-1 flex-col justify-between self-stretch">
         <div>
-          <Link
-            to={courseLink}
-            onClick={preventInvalidNavigation}
-            className="inline-block"
-          >
-            <h3 className="mb-2.5 text-[20px] font-extrabold leading-snug text-[#101828] transition-colors hover:text-[#00BAE2] dark:text-white md:text-[22px]">
-              {courseTitle}
-            </h3>
-          </Link>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <Link
+              to={courseLink}
+              onClick={preventInvalidNavigation}
+              className="inline-block"
+            >
+              <h3 className="text-[20px] font-extrabold leading-snug text-[#101828] transition-colors hover:text-[#00BAE2] dark:text-white md:text-[22px]">
+                {courseTitle}
+              </h3>
+            </Link>
+
+            <button
+              type="button"
+              onClick={handleCompare}
+              aria-pressed={Boolean(isSelected)}
+              aria-label={compareAriaLabel}
+              title={compareAriaLabel}
+              className={`flex size-10 shrink-0 items-center justify-center rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0CBDE2] focus-visible:ring-offset-2 ${
+                isSelected
+                  ? "bg-[#0CBDE2] text-white"
+                  : "bg-[#E6F7FA] text-[#00A7C4] hover:bg-[#d3f2f7] dark:bg-[#0CBDE2]/20 dark:text-[#0CBDE2]"
+              }`}
+            >
+              <HugeiconsIcon icon={GitCompareIcon} size={20} />
+            </button>
+          </div>
 
           <p className="line-clamp-2 text-justify text-[14px] font-normal leading-[1.9] text-[#475467] dark:text-gray-300 md:line-clamp-3 md:text-[15px]">
             {courseDescription}

@@ -36,6 +36,8 @@ export const DashboardTranslation = {
     reserveSuccess: "دوره با موفقیت به دوره‌های رزرو شده اضافه شد",
     reserveError: "خطا در رزرو دوره یا دوره قبلاً رزرو شده است",
     localeDate: "fa-IR",
+    backpackTitle: "کوله‌پشتی من",
+backpackDescription: "مدیریت بسته‌های آموزشی و رزرو دوره‌ها",
   },
   en: {
     loadingAria: "Loading dashboard information",
@@ -74,6 +76,9 @@ export const DashboardTranslation = {
     reserveSuccess: "Course successfully added to reserved list",
     reserveError: "Error reserving course or already reserved",
     localeDate: "en-US",
+    backpackTitle: "My Backpack",
+backpackDescription: "Manage your learning packages and reserve courses",
+
   },
   ar: {
     loadingAria: "جارٍ تحميل بيانات لوحة التحكم",
@@ -112,5 +117,7 @@ export const DashboardTranslation = {
     reserveSuccess: "تمت إضافة الدورة بنجاح إلى قائمة الحجوزات",
     reserveError: "حدث خطأ أثناء حجز الدورة أو أنها محجوزة مسبقاً",
     localeDate: "ar-EG",
+    backpackTitle: "حقيبتي التعليمية",
+backpackDescription: "إدارة الحزم التعليمية وحجز الدورات",
   },
 };

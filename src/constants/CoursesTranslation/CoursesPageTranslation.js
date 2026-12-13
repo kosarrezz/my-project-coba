@@ -14,7 +14,18 @@ export const CoursesPageTranslation = {
     notFoundTitle: "دوره‌ای یافت نشد!",
     notFoundDesc: "فیلترها را تغییر دهید یا عبارت دیگری جستجو کنید.",
     clearFilters: "حذف فیلترها",
+
+    budgetBannerTitle: "انتخاب دوره بر اساس بودجه",
+    budgetBannerDescription:
+      "بودجه‌ات رو مشخص کن و دوره‌های مناسب خودت رو انتخاب کن.",
+    budgetBannerButton: "شروع انتخاب",
+
+    paginationLabel: "صفحه‌بندی دوره‌ها",
+    previousPage: "صفحه قبلی",
+    nextPage: "صفحه بعدی",
+    page: "صفحه",
   },
+
   en: {
     sortLabels: {
       popular: "Most Popular",
@@ -30,7 +41,18 @@ export const CoursesPageTranslation = {
     notFoundTitle: "No courses found!",
     notFoundDesc: "Try changing your filters or search query.",
     clearFilters: "Clear Filters",
+
+    budgetBannerTitle: "Choose Courses Within Your Budget",
+    budgetBannerDescription:
+      "Set your budget and choose the courses that suit you.",
+    budgetBannerButton: "Get Started",
+
+    paginationLabel: "Courses pagination",
+    previousPage: "Previous page",
+    nextPage: "Next page",
+    page: "Page",
   },
+
   ar: {
     sortLabels: {
       popular: "الأكثر شعبية",
@@ -46,5 +68,15 @@ export const CoursesPageTranslation = {
     notFoundTitle: "لم يتم العثور على دورات!",
     notFoundDesc: "يرجى تغيير عوامل التصفية أو البحث عن شيء آخر.",
     clearFilters: "إزالة عوامل التصفية",
+
+    budgetBannerTitle: "اختيار الدورات حسب الميزانية",
+    budgetBannerDescription:
+      "حدد ميزانيتك واختر الدورات المناسبة لك.",
+    budgetBannerButton: "ابدأ الاختيار",
+
+    paginationLabel: "صفحات الدورات",
+    previousPage: "الصفحة السابقة",
+    nextPage: "الصفحة التالية",
+    page: "صفحة",
   },
 };
